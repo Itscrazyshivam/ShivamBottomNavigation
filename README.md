@@ -56,7 +56,7 @@ The version badge at the top of this README is linked to JitPack and reflects th
 
 ```groovy
 dependencies {
-    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.2'
+    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.3'
 }
 ```
 
