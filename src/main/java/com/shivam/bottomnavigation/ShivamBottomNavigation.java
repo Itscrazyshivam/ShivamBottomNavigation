@@ -8,6 +8,8 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.os.Parcel;
+import android.os.Parcelable;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -86,6 +88,11 @@ public class ShivamBottomNavigation extends FrameLayout {
     private static final int ITEM_WIDTH_DP = 68;
 
     private ValueAnimator itemWeightAnimator;
+    private ValueAnimator indicatorAnimator;
+
+    private boolean pendingRestore;
+    private int restoredItemId = View.NO_ID;
+    private int restoredPosition = -1;
 
     private static final float SELECTED_ITEM_WEIGHT = 1.8f;
     private static final float NORMAL_ITEM_WEIGHT = 1.0f;
@@ -308,11 +315,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         if (menuRes == 0) return;
 
-        if (itemWeightAnimator != null) {
-            ValueAnimator oldAnimator = itemWeightAnimator;
-            itemWeightAnimator = null;
-            oldAnimator.cancel();
-        }
+        cancelSelectionAnimations();
 
         itemsContainer.removeAllViews();
 
@@ -345,7 +348,11 @@ public class ShivamBottomNavigation extends FrameLayout {
         }
 
         if (!menuItems.isEmpty()) {
-            selectItem(0, false, false);
+            if (pendingRestore) {
+                applyPendingRestoredSelection();
+            } else {
+                selectItem(0, false, false);
+            }
         }
 
 
@@ -436,7 +443,8 @@ public class ShivamBottomNavigation extends FrameLayout {
         // whenever weighted layout changes during the expansion animation.
         item.addOnLayoutChangeListener((view, left, top, right, bottom,
                                         oldLeft, oldTop, oldRight, oldBottom) -> {
-            if (position == selectedPosition) {
+            if (position == selectedPosition && indicatorAnimator == null
+                    && itemWeightAnimator != null) {
                 updateIndicatorFromSelectedItem();
             }
         });
@@ -467,16 +475,18 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         if (position < 0 || position >= itemViews.size()) return;
 
+        // Stop both phases before changing the selected position. This preserves
+        // the current visual widths/indicator position as the next animation start.
+        cancelSelectionAnimations();
+
         selectedPosition = position;
-        updateEdgeItemPadding(position);
         selectedItemId = menuItems.get(position).getItemId();
+        updateEdgeItemPadding(position);
 
         for (int i = 0; i < itemViews.size(); i++) {
-
             boolean selected = i == position;
 
             itemViews.get(i).setSelected(selected);
-
             itemIcons.get(i).setSelected(selected);
             itemIcons.get(i).refreshDrawableState();
 
@@ -533,15 +543,84 @@ public class ShivamBottomNavigation extends FrameLayout {
     // ITEM WIDTH + INDICATOR
     // ---------------------------------------------------------
 
+    /**
+     * Selection runs in two phases: move the indicator to the target item's
+     * current bounds, then animate the selected/unselected item weights.
+     */
     private void animateItemSelection(int position, boolean animate) {
-
         if (position < 0 || position >= itemViews.size()) return;
 
-        if (itemWeightAnimator != null) {
-            ValueAnimator oldAnimator = itemWeightAnimator;
-            itemWeightAnimator = null;
-            oldAnimator.cancel();
+        animateIndicatorToSelectedItem(
+                () -> animateItemWeights(position, animate),
+                animate
+        );
+    }
+
+    private void animateIndicatorToSelectedItem(Runnable onFinished,
+                                                  boolean animate) {
+        if (selectedPosition < 0 || selectedPosition >= itemViews.size()) {
+            if (onFinished != null) onFinished.run();
+            return;
         }
+
+        View target = itemViews.get(selectedPosition);
+        if (!target.isLaidOut() || container.getHeight() <= 0) {
+            updateIndicatorFromSelectedItem();
+            if (onFinished != null) onFinished.run();
+            return;
+        }
+
+        IndicatorBounds bounds = getIndicatorBounds(target);
+        if (bounds == null) {
+            if (onFinished != null) onFinished.run();
+            return;
+        }
+
+        if (!animate || !animationEnabled || !indicatorInitialized) {
+            setIndicatorBounds(bounds.x, bounds.width, bounds.height);
+            if (onFinished != null) onFinished.run();
+            return;
+        }
+
+        float startX = indicator.getTranslationX();
+        int currentWidth = ((FrameLayout.LayoutParams) indicator.getLayoutParams()).width;
+        if (currentWidth <= 0) currentWidth = bounds.width;
+
+        final float fromX = startX;
+        final float toX = bounds.x;
+        final float fromWidth = currentWidth;
+        final float toWidth = bounds.width;
+
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        indicatorAnimator = animator;
+        animator.setDuration(ANIMATION_DURATION);
+        animator.setInterpolator(new DecelerateInterpolator(1.5f));
+        animator.addUpdateListener(valueAnimator -> {
+            if (indicatorAnimator != animator) return;
+            float fraction = (float) valueAnimator.getAnimatedValue();
+            float x = fromX + (toX - fromX) * fraction;
+            int width = Math.max(1, Math.round(fromWidth + (toWidth - fromWidth) * fraction));
+            setIndicatorBounds(x, width, bounds.height);
+        });
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (indicatorAnimator != animator) return;
+                setIndicatorBounds(bounds.x, bounds.width, bounds.height);
+                indicatorAnimator = null;
+                if (onFinished != null) onFinished.run();
+            }
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator animation) {
+                if (indicatorAnimator == animator) indicatorAnimator = null;
+            }
+        });
+        animator.start();
+    }
+
+    private void animateItemWeights(int position, boolean animate) {
+        if (position < 0 || position >= itemViews.size()) return;
 
         final int count = itemViews.size();
         final float[] startWeights = new float[count];
@@ -554,15 +633,11 @@ public class ShivamBottomNavigation extends FrameLayout {
             startWeights[i] = params.weight > 0f
                     ? params.weight
                     : NORMAL_ITEM_WEIGHT;
-
             endWeights[i] = (i == position)
                     ? SELECTED_ITEM_WEIGHT
                     : NORMAL_ITEM_WEIGHT;
-
-
         }
 
-        // Before the first layout, apply the final weights immediately.
         if (!animate || !animationEnabled || !itemsContainer.isLaidOut()) {
             applyItemWeights(endWeights);
             itemsContainer.requestLayout();
@@ -570,44 +645,105 @@ public class ShivamBottomNavigation extends FrameLayout {
             return;
         }
 
-        itemWeightAnimator = ValueAnimator.ofFloat(0f, 1f);
-        itemWeightAnimator.setDuration(ANIMATION_DURATION);
-        itemWeightAnimator.setInterpolator(new DecelerateInterpolator(1.5f));
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        itemWeightAnimator = animator;
+        animator.setDuration(ANIMATION_DURATION);
+        animator.setInterpolator(new DecelerateInterpolator(1.5f));
 
-        itemWeightAnimator.addUpdateListener(animation -> {
-            float progress = (float) animation.getAnimatedValue();
+        animator.addUpdateListener(valueAnimator -> {
+            if (itemWeightAnimator != animator) return;
+
+            float progress = (float) valueAnimator.getAnimatedValue();
             float[] currentWeights = new float[count];
-
             for (int i = 0; i < count; i++) {
                 currentWeights[i] = startWeights[i]
                         + (endWeights[i] - startWeights[i]) * progress;
             }
-
             applyItemWeights(currentWeights);
-            // The indicator is updated from each item's actual layout bounds.
         });
 
-        itemWeightAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
-                if (animation != itemWeightAnimator) return;
-
+                if (itemWeightAnimator != animator) return;
                 applyItemWeights(endWeights);
-                itemsContainer.post(ShivamBottomNavigation.this::updateIndicatorFromSelectedItem);
                 itemWeightAnimator = null;
+                itemsContainer.post(ShivamBottomNavigation.this::updateIndicatorFromSelectedItem);
             }
 
             @Override
             public void onAnimationCancel(android.animation.Animator animation) {
-                if (animation == itemWeightAnimator) {
-                    itemWeightAnimator = null;
-                }
+                if (itemWeightAnimator == animator) itemWeightAnimator = null;
             }
         });
-
-        itemWeightAnimator.start();
+        animator.start();
     }
 
+    private void cancelSelectionAnimations() {
+        ValueAnimator indicator = indicatorAnimator;
+        indicatorAnimator = null;
+        if (indicator != null) indicator.cancel();
+
+        ValueAnimator weights = itemWeightAnimator;
+        itemWeightAnimator = null;
+        if (weights != null) weights.cancel();
+    }
+
+    private static final class IndicatorBounds {
+        final float x;
+        final int width;
+        final int height;
+
+        IndicatorBounds(float x, int width, int height) {
+            this.x = x;
+            this.width = width;
+            this.height = height;
+        }
+    }
+
+    private IndicatorBounds getIndicatorBounds(View selectedView) {
+        if (selectedView == null || selectedView.getWidth() <= 0
+                || container == null || container.getHeight() <= 0) {
+            return null;
+        }
+
+        boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int leftMargin = rtl ? indicatorMarginEnd : indicatorMarginStart;
+        int rightMargin = rtl ? indicatorMarginStart : indicatorMarginEnd;
+
+        int width = selectedView.getWidth() - leftMargin - rightMargin;
+        int height = container.getHeight()
+                - indicatorMarginTop - indicatorMarginBottom;
+        if (width <= 0 || height <= 0) return null;
+
+        float x = itemsContainer.getLeft() + selectedView.getLeft() + leftMargin;
+        return new IndicatorBounds(x, width, height);
+    }
+
+    private void setIndicatorBounds(float x, int width, int height) {
+        if (width <= 0 || height <= 0) return;
+
+        FrameLayout.LayoutParams params =
+                (FrameLayout.LayoutParams) indicator.getLayoutParams();
+
+        boolean changed = params.width != width
+                || params.height != height
+                || params.topMargin != indicatorMarginTop
+                || params.gravity != (Gravity.TOP | Gravity.LEFT);
+
+        params.width = width;
+        params.height = height;
+        params.leftMargin = 0;
+        params.rightMargin = 0;
+        params.topMargin = indicatorMarginTop;
+        params.gravity = Gravity.TOP | Gravity.LEFT;
+
+        if (changed) indicator.setLayoutParams(params);
+        indicator.setTranslationX(x);
+        indicator.setTranslationY(0f);
+        indicator.setVisibility(View.VISIBLE);
+        indicatorInitialized = true;
+    }
 
     private void applyItemWeights(float[] weights) {
 
@@ -633,65 +769,11 @@ public class ShivamBottomNavigation extends FrameLayout {
      * This avoids rounding errors caused by calculating weighted widths manually.
      */
     private void updateIndicatorFromSelectedItem() {
-
         if (selectedPosition < 0 || selectedPosition >= itemViews.size()) return;
-        if (container == null || itemsContainer == null) return;
+        if (indicatorAnimator != null) return;
 
-        View selectedView = itemViews.get(selectedPosition);
-
-        if (selectedView.getWidth() <= 0 || container.getHeight() <= 0) return;
-
-        boolean isRtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-
-        int physicalLeftMargin = isRtl
-                ? indicatorMarginEnd
-                : indicatorMarginStart;
-
-        int physicalRightMargin = isRtl
-                ? indicatorMarginStart
-                : indicatorMarginEnd;
-
-        int targetWidth = selectedView.getWidth()
-                - physicalLeftMargin
-                - physicalRightMargin;
-
-        int targetHeight = container.getHeight()
-                - indicatorMarginTop
-                - indicatorMarginBottom;
-
-        if (targetWidth <= 0 || targetHeight <= 0) return;
-
-        // Item coordinates are relative to itemsContainer; indicator coordinates
-        // are relative to container. Include the itemsContainer's own left offset.
-        float targetX = itemsContainer.getLeft()
-                + selectedView.getLeft()
-                + physicalLeftMargin;
-
-        FrameLayout.LayoutParams params =
-                (FrameLayout.LayoutParams) indicator.getLayoutParams();
-
-        boolean layoutParamsChanged =
-                params.width != targetWidth ||
-                        params.height != targetHeight ||
-                        params.topMargin != indicatorMarginTop;
-
-        if (layoutParamsChanged) {
-            params.width = targetWidth;
-            params.height = targetHeight;
-            params.leftMargin = 0;
-            params.rightMargin = 0;
-            params.topMargin = indicatorMarginTop;
-            params.gravity = Gravity.TOP | Gravity.START;
-            indicator.setLayoutParams(params);
-        }
-
-        indicator.setTranslationX(targetX);
-        indicator.setTranslationY(0f);
-        indicator.setScaleX(1f);
-        indicator.setScaleY(1f);
-        indicator.setAlpha(1f);
-        indicator.setVisibility(View.VISIBLE);
-        indicatorInitialized = true;
+        IndicatorBounds bounds = getIndicatorBounds(itemViews.get(selectedPosition));
+        if (bounds != null) setIndicatorBounds(bounds.x, bounds.width, bounds.height);
     }
 
 
@@ -958,6 +1040,7 @@ public class ShivamBottomNavigation extends FrameLayout {
         super.onSizeChanged(w, h, oldw, oldh);
 
         if (w != oldw || h != oldh) {
+            cancelSelectionAnimations();
 
             if (selectedPosition >= 0 && !itemViews.isEmpty()) {
 
@@ -997,37 +1080,114 @@ public class ShivamBottomNavigation extends FrameLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-
         int itemCount = menuItems.size();
 
         int desiredWidth = dp(ITEM_WIDTH_DP * itemCount)
-                + getPaddingLeft()
-                + getPaddingRight();
+                + getPaddingLeft() + getPaddingRight();
 
-        int widthMode = MeasureSpec.getMode(widthMeasureSpec);
-        int widthSize = MeasureSpec.getSize(widthMeasureSpec);
-
-        int measuredWidth;
-
-        if (widthMode == MeasureSpec.EXACTLY) {
-
-            measuredWidth = widthSize;
-
-        } else if (widthMode == MeasureSpec.AT_MOST) {
-
-            measuredWidth = Math.min(desiredWidth, widthSize);
-
-        } else {
-
-            measuredWidth = desiredWidth;
-        }
-
-        int exactWidthSpec = MeasureSpec.makeMeasureSpec(
-                measuredWidth,
-                MeasureSpec.EXACTLY
+        int desiredHeight = Math.max(
+                dp(56),
+                iconSize + (textVisibility == 0 ? 0 : textSize + dp(14))
+                        + getPaddingTop() + getPaddingBottom()
         );
 
-        super.onMeasure(exactWidthSpec, heightMeasureSpec);
+        desiredWidth = Math.max(desiredWidth, getSuggestedMinimumWidth());
+        desiredHeight = Math.max(desiredHeight, getSuggestedMinimumHeight());
+
+        int measuredWidth = resolveSize(desiredWidth, widthMeasureSpec);
+        int measuredHeight = resolveSize(desiredHeight, heightMeasureSpec);
+
+        super.onMeasure(
+                MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY)
+        );
+    }
+
+    @Override
+    protected Parcelable onSaveInstanceState() {
+        Parcelable superState = super.onSaveInstanceState();
+        SavedState state = new SavedState(superState);
+        state.selectedItemId = selectedItemId;
+        state.selectedPosition = selectedPosition;
+        return state;
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Parcelable state) {
+        if (!(state instanceof SavedState)) {
+            super.onRestoreInstanceState(state);
+            return;
+        }
+
+        SavedState savedState = (SavedState) state;
+        super.onRestoreInstanceState(savedState.getSuperState());
+
+        restoredItemId = savedState.selectedItemId;
+        restoredPosition = savedState.selectedPosition;
+        pendingRestore = true;
+
+        if (!menuItems.isEmpty()) applyPendingRestoredSelection();
+    }
+
+    private void applyPendingRestoredSelection() {
+        if (!pendingRestore || menuItems.isEmpty()) return;
+
+        int position = -1;
+        if (restoredItemId != View.NO_ID) {
+            for (int i = 0; i < menuItems.size(); i++) {
+                if (menuItems.get(i).getItemId() == restoredItemId) {
+                    position = i;
+                    break;
+                }
+            }
+        }
+
+        if (position < 0 && restoredPosition >= 0
+                && restoredPosition < menuItems.size()) {
+            position = restoredPosition;
+        }
+
+        pendingRestore = false;
+        if (position >= 0) {
+            selectItem(position, false, false);
+        } else if (!menuItems.isEmpty()) {
+            selectItem(0, false, false);
+        }
+    }
+
+    static class SavedState extends BaseSavedState {
+        int selectedItemId;
+        int selectedPosition;
+
+        SavedState(Parcelable superState) {
+            super(superState);
+        }
+
+        private SavedState(Parcel in) {
+            super(in);
+            selectedItemId = in.readInt();
+            selectedPosition = in.readInt();
+        }
+
+        @Override
+        public void writeToParcel(Parcel out, int flags) {
+            super.writeToParcel(out, flags);
+            out.writeInt(selectedItemId);
+            out.writeInt(selectedPosition);
+        }
+
+        public static final Parcelable.Creator<SavedState> CREATOR =
+                new Parcelable.Creator<SavedState>() {
+                    @Override
+                    public SavedState createFromParcel(Parcel in) {
+                        return new SavedState(in);
+                    }
+
+                    @Override
+                    public SavedState[] newArray(int size) {
+                        return new SavedState[size];
+                    }
+                };
     }
 
 }
