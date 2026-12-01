@@ -4,7 +4,7 @@
 
 Create beautiful bottom navigation experiences with smooth animations, expandable selected items, customizable indicators, and flexible styling options.
 
-[![JitPack](https://jitpack.io/v/Itscrazyshivam/ShivamBottomNavigation2.svg)](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation)
+[![JitPack](https://jitpack.io/v/Itscrazyshivam/ShivamBottomNavigation.svg)](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation)
 ![Platform](https://img.shields.io/badge/Platform-Android-brightgreen)
 ![Language](https://img.shields.io/badge/Language-Java-orange)
 ![Min SDK](https://img.shields.io/badge/Min%20SDK-21-blue)
@@ -53,7 +53,7 @@ For the current GitHub repository `ShivamBottomNavigation`, use the library modu
 
 ```groovy
 dependencies {
-    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.1'
+    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.2'
 }
 ```
 
