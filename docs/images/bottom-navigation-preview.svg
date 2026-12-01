@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="372" viewBox="0 0 1260 372">
+<rect width="1260" height="372" fill="#f1f1f1"/>
+<rect x="223" y="106" width="814" height="176" rx="88" fill="#fff" stroke="#cec8d3" stroke-width="3"/>
+<rect x="746" y="119" width="276" height="150" rx="75" fill="#d6d4d5"/>
+<g fill="none" stroke="#655d73" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M300 191 L320 170 Q328 162 336 170 L356 191 V217 Q356 222 351 222 H305 Q300 222 300 217 Z"/>
+<path d="M318 222 V210 Q318 199 328 199 Q339 199 339 210 V222"/>
+<path d="M477 166 A28 28 0 1 1 476 222"/>
+<path d="M477 181 V194 L487 203"/>
+<path d="M448 201 H458 M448 212 H458 M448 222 H468"/>
+<path d="M645 168 C637 184 653 192 653 205 C653 215 645 222 635 222 C621 222 614 210 625 194 C625 207 633 209 637 202 C641 194 633 183 645 168 Z"/>
+</g>
+<path d="M870 166 C861 143 831 146 831 168 C831 186 870 214 870 214 C870 214 909 186 909 168 C909 146 879 143 870 166 Z" fill="#1e1b20" transform="translate(0 0)"/>
+<g fill="#1e1b20" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="middle">
+<text x="884" y="237">Favorites</text>
+</g>
+</svg>
