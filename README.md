@@ -260,6 +260,7 @@ This project follows semantic versioning.
 
 - `1.0.0` – Initial stable release.
 - `1.0.1` – Bug fixes.
+- `1.0.2` – Sequenced indicator and item expansion animations, improved measurement, and selected-item state restoration.
 
 ## Contributing
 
