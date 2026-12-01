@@ -35,9 +35,9 @@ public class ShivamBottomNavigation extends FrameLayout {
         void onItemSelected(int itemId);
     }
 
-    private static final long ANIMATION_DURATION = 400L;
-    private static final long ITEM_EXPANSION_DURATION = 380L;
-    private static final float INDICATOR_STRETCH_FACTOR = 0.10f;
+    private static final long ANIMATION_DURATION = 200L;
+    private static final long ITEM_EXPANSION_DURATION = 250L;
+    private static final float INDICATOR_STRETCH_FACTOR = 0.15f;
 
     private FrameLayout container;
     private LinearLayout itemsContainer;
