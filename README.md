@@ -18,7 +18,7 @@ Create a polished navigation experience with an expanding selected item, a slidi
 ## Preview
 
 <p align="center">
-  <img src="docs/images/bottom-navigation-preview.svg" alt="ShivamBottomNavigation preview showing an animated selected Favorites item" width="850"/>
+  <img src="docs/images/demo.png" alt="ShivamBottomNavigation preview showing an animated selected Favorites item" width="850"/>
 </p>
 
 ## Features
