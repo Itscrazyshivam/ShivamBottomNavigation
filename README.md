@@ -1,44 +1,47 @@
+<div align="center">
+
 # ShivamBottomNavigation
 
-**A modern, customizable and animated bottom navigation library for Android like iOS, built with Java.**
+**A modern, animated and customizable bottom navigation library for Android, built with Java.**
 
-Create beautiful bottom navigation experiences with smooth animations, expandable selected items, customizable indicators, and flexible styling options.
+Create a polished navigation experience with an expanding selected item, a sliding indicator, and flexible styling APIs.
 
 [![JitPack](https://jitpack.io/v/Itscrazyshivam/ShivamBottomNavigation.svg)](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation)
-![Platform](https://img.shields.io/badge/Platform-Android-brightgreen)
-![Language](https://img.shields.io/badge/Language-Java-orange)
-![Min SDK](https://img.shields.io/badge/Min%20SDK-21-blue)
-![License](https://img.shields.io/badge/License-Apache%202.0-blue)
+![Android](https://img.shields.io/badge/Android-API%2021%2B-3DDC84?logo=android&logoColor=white)
+![Java](https://img.shields.io/badge/Language-Java-orange)
+![License](https://img.shields.io/badge/License-Apache--2.0-blue)
+
+</div>
 
 ---
 
-## Features
-
-- **Smooth Animations** – Animated transitions when selecting navigation items.
-- **Expandable Selection** – Selected navigation items expand automatically.
-- **Animated Indicator** – A customizable indicator follows the selected item.
-- **Menu Resource Support** – Define navigation items using Android menu XML.
-- **Custom Icons** – Configure icon size, default color, and selected color.
-- **Custom Typography** – Customize text size, visibility, and colors.
-- **Custom Backgrounds** – Set navigation bar and indicator backgrounds.
-- **Flexible Spacing** – Configure indicator margins and internal padding.
-- **Runtime Customization** – Change navigation appearance and selection programmatically.
-- **RTL Support** – Supports right-to-left layouts.
-
 ## Preview
 
-Add your own screenshots or GIF demonstrating the navigation animations here.
+<p align="center">
+  <img src="docs/images/bottom-navigation-preview.svg" alt="ShivamBottomNavigation preview showing an animated selected Favorites item" width="850"/>
+</p>
+
+## Features
+
+- **Animated selection:** the indicator slides to the destination before the selected item expands.
+- **Expandable items:** selected and unselected items use different layout weights.
+- **Custom indicator:** configure its color, shape, background, margins and padding.
+- **XML menu support:** define navigation destinations with a standard Android menu resource.
+- **Runtime styling:** customize icon size, icon tint, text visibility, typography and colors.
+- **Custom backgrounds:** provide drawable backgrounds for the bar and indicator.
+- **RTL-aware layout:** supports right-to-left layout direction.
+- **Animation control:** enable or disable selection animations.
+- **Selection state restoration:** restores the selected menu item after view recreation.
 
 ## Installation
 
-### Step 1. Add the JitPack repository
+### 1. Add JitPack
 
-In your project's `settings.gradle` file:
+In your project's `settings.gradle`:
 
 ```groovy
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-
     repositories {
         google()
         mavenCentral()
@@ -47,9 +50,9 @@ dependencyResolutionManagement {
 }
 ```
 
-### Step 2. Add the dependency
+### 2. Add the dependency
 
-For the current GitHub repository `ShivamBottomNavigation`, use the library module coordinate:
+The version badge at the top of this README is linked to JitPack and reflects the latest version published there. The pinned example below uses the latest documented release:
 
 ```groovy
 dependencies {
@@ -57,235 +60,202 @@ dependencies {
 }
 ```
 
+For production apps, prefer a pinned version so builds remain reproducible. Update the dependency when you choose to adopt a newer release.
 
-## Quick Start
+## Quick start
 
-### 1. Create a menu resource
+### 1. Create a menu
 
 Create `res/menu/bottom_navigation_menu.xml`:
 
 ```xml
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-
     <item
         android:id="@+id/nav_home"
         android:icon="@drawable/ic_home"
         android:title="Home" />
 
     <item
-        android:id="@+id/nav_search"
-        android:icon="@drawable/ic_search"
-        android:title="Search" />
+        android:id="@+id/nav_recent"
+        android:icon="@drawable/ic_recent"
+        android:title="Recent" />
+
+    <item
+        android:id="@+id/nav_trending"
+        android:icon="@drawable/ic_trending"
+        android:title="Trending" />
 
     <item
         android:id="@+id/nav_favorites"
         android:icon="@drawable/ic_favorite"
         android:title="Favorites" />
-
-    <item
-        android:id="@+id/nav_profile"
-        android:icon="@drawable/ic_profile"
-        android:title="Profile" />
-
 </menu>
 ```
 
-### 2. Add the navigation view to your layout
+### 2. Add the view to your layout
+
+Add the `app` namespace to the root layout:
+
+```xml
+xmlns:app="http://schemas.android.com/apk/res-auto"
+```
+
+Then add the navigation view:
 
 ```xml
 <com.shivam.bottomnavigation.ShivamBottomNavigation
     android:id="@+id/bottomNavigation"
     android:layout_width="match_parent"
     android:layout_height="64dp"
-
     app:cbnMenu="@menu/bottom_navigation_menu"
-
     app:cbnAnimationEnabled="true"
-
     app:cbnIconSize="24dp"
-    app:cbnIconColor="#808080"
-    app:cbnSelectedIconColor="#FFFFFF"
-
+    app:cbnIconColor="#777777"
+    app:cbnSelectedIconColor="#1C1B1F"
     app:cbnTextSize="12sp"
-    app:cbnTextColor="#808080"
-    app:cbnSelectedTextColor="#FFFFFF"
+    app:cbnTextColor="#777777"
+    app:cbnSelectedTextColor="#1C1B1F"
     app:cbnTextVisibility="selected"
-
-    app:cbnBarColor="#191919"
+    app:cbnBarColor="#FFFFFF"
     app:cbnBarRadius="32dp"
-
-    app:cbnIndicatorColor="#E83E8C"
+    app:cbnIndicatorColor="#D6D4D5"
     app:cbnIndicatorRadius="100dp"
-
     app:cbnIndicatorMarginStart="4dp"
     app:cbnIndicatorMarginEnd="4dp"
     app:cbnIndicatorMarginTop="4dp"
     app:cbnIndicatorMarginBottom="4dp" />
 ```
 
-Add the following namespace to your root layout:
-
-```xml
-xmlns:app="http://schemas.android.com/apk/res-auto"
-```
-
-### 3. Handle navigation selection in Java
+### 3. Handle selection in Java
 
 ```java
 ShivamBottomNavigation bottomNavigation =
         findViewById(R.id.bottomNavigation);
 
 bottomNavigation.setOnItemSelectedListener(itemId -> {
-
     if (itemId == R.id.nav_home) {
-
-        // Navigate to Home
-
-    } else if (itemId == R.id.nav_search) {
-
-        // Navigate to Search
-
+        // Show Home
+    } else if (itemId == R.id.nav_recent) {
+        // Show Recent
+    } else if (itemId == R.id.nav_trending) {
+        // Show Trending
     } else if (itemId == R.id.nav_favorites) {
-
-        // Navigate to Favorites
-
-    } else if (itemId == R.id.nav_profile) {
-
-        // Navigate to Profile
-
+        // Show Favorites
     }
-
 });
 ```
 
-## Customization
+## Java API
 
-### Text Visibility
+### Selection
 
-Control how navigation titles are displayed.
+```java
+// Select by menu item ID
+bottomNavigation.setSelectedItemId(R.id.nav_home);
 
-| Value | Description |
-|---|---|
-| `none` | Hide all navigation titles |
-| `selected` | Display only the selected item's title |
-| `all` | Display all navigation titles |
+// Select by zero-based position
+bottomNavigation.setSelectedItemPosition(0);
 
-### Available XML Attributes
+// Read current selection
+int selectedId = bottomNavigation.getSelectedItemId();
+int selectedPosition = bottomNavigation.getSelectedItemPosition();
+```
+
+### Animation
+
+```java
+// Enable or disable selection animations
+bottomNavigation.setAnimationEnabled(true);
+```
+
+### Menu note
+
+`getMenu()` returns a newly inflated menu instance. Editing that returned instance does not automatically rebuild the displayed navigation items. Use `setMenu()` when you need to replace/rebuild the menu.
+
+## XML attributes
 
 | Attribute | Description |
 |---|---|
-| `cbnMenu` | Navigation menu resource |
+| `cbnMenu` | Menu resource used to create navigation items |
+| `cbnAnimationEnabled` | Enables or disables selection animations |
 | `cbnIconSize` | Navigation icon size |
 | `cbnIconColor` | Default icon color |
 | `cbnSelectedIconColor` | Selected icon color |
-| `cbnTextSize` | Navigation text size |
-| `cbnTextColor` | Default text color |
-| `cbnSelectedTextColor` | Selected text color |
-| `cbnTextVisibility` | Navigation title visibility |
-| `cbnBarColor` | Navigation bar background color |
+| `cbnTextSize` | Navigation title text size |
+| `cbnTextColor` | Default title color |
+| `cbnSelectedTextColor` | Selected title color |
+| `cbnTextVisibility` | Title visibility: `none`, `selected`, or `all` |
+| `cbnBarColor` | Navigation bar color |
 | `cbnBarRadius` | Navigation bar corner radius |
 | `cbnBarBackground` | Custom navigation bar drawable |
 | `cbnIndicatorColor` | Indicator color |
 | `cbnIndicatorRadius` | Indicator corner radius |
 | `cbnIndicatorBackground` | Custom indicator drawable |
-| `cbnAnimationEnabled` | Enable or disable animations |
 | `cbnIndicatorMarginStart` | Indicator start margin |
 | `cbnIndicatorMarginTop` | Indicator top margin |
 | `cbnIndicatorMarginEnd` | Indicator end margin |
 | `cbnIndicatorMarginBottom` | Indicator bottom margin |
-| `cbnIndicatorPaddingStart` | Indicator start padding |
-| `cbnIndicatorPaddingTop` | Indicator top padding |
-| `cbnIndicatorPaddingEnd` | Indicator end padding |
-| `cbnIndicatorPaddingBottom` | Indicator bottom padding |
-
-## Java API Reference
-
-### Navigation Selection
-
-```java
-// Select an item by its menu ID
-bottomNavigation.setSelectedItemId(R.id.nav_home);
-
-```
-
-
-
-**Note:** `getMenu()` returns a newly inflated menu instance. Modifying that instance does not automatically update the rendered navigation items. Use `setMenu()` to rebuild the navigation view.
+| `cbnIndicatorPaddingStart` | Indicator drawable start padding |
+| `cbnIndicatorPaddingTop` | Indicator drawable top padding |
+| `cbnIndicatorPaddingEnd` | Indicator drawable end padding |
+| `cbnIndicatorPaddingBottom` | Indicator drawable bottom padding |
 
 ## Requirements
 
 | Requirement | Version |
 |---|---|
-| Android | 5.0 (API 21) or higher |
+| Minimum Android | API 21 (Android 5.0) |
 | Language | Java |
 | Android Gradle Plugin | 8.7.3 |
-| JDK | 17 or higher |
-| Compile SDK | 35 or compatible |
+| JDK | 17 or newer |
+| Compile SDK | 36 |
 
-## Sample Application
-
-This repository includes a sample Android application demonstrating:
-
-- XML-based navigation configuration.
-- Navigation item selection.
-- Indicator animations.
-- Custom colors and backgrounds.
-- Runtime customization.
-
-## Building from Source
-
-Clone the repository:
+## Build from source
 
 ```bash
 git clone https://github.com/Itscrazyshivam/ShivamBottomNavigation.git
 ```
 
-Open the project in Android Studio and sync Gradle.
-
-Build the library:
+Open the project in Android Studio, sync Gradle, and build the library:
 
 ```bash
-gradle :shivambottomnavigation:assembleRelease
+./gradlew :shivambottomnavigation:assembleRelease
 ```
 
-The generated AAR file will be available at:
+On Windows:
+
+```bat
+gradlew.bat :shivambottomnavigation:assembleRelease
+```
+
+The release AAR is generated in:
 
 ```text
 shivambottomnavigation/build/outputs/aar/
 ```
 
-## Versioning and Releases
+## Version history
 
-This project follows semantic versioning.
+- **1.0.0** — Initial stable release.
+- **1.0.1** — Bug fixes.
+- **1.0.2** — Sequenced indicator and item expansion animations, improved measurement, and selected-item state restoration.
 
-- `1.0.0` – Initial stable release.
-- `1.0.1` – Bug fixes.
-- `1.0.2` – Sequenced indicator and item expansion animations, improved measurement, and selected-item state restoration.
+Check the [JitPack page](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation) for published versions and build status.
 
 ## Contributing
 
-Contributions, bug reports, feature requests, and suggestions are welcome.
-
-To contribute:
-
-1. Fork this repository.
-2. Create a feature branch.
-3. Implement your changes.
-4. Submit a pull request.
-
-Please include clear descriptions and screenshots or GIFs when submitting UI-related improvements.
+Bug reports, feature requests and pull requests are welcome. Please include reproduction steps for bugs and screenshots or recordings for visual changes.
 
 ## License
 
 Copyright © 2026 Shivam Raj.
 
-This project is licensed under the **Apache License 2.0**.
-
-See the [LICENSE](LICENSE) file for details.
+Licensed under the [Apache License 2.0](LICENSE).
 
 ---
 
-**Developed by Shivam Raj**
+<div align="center">
 
-GitHub: [@Itscrazyshivam](https://github.com/Itscrazyshivam)
+**Developed by [Shivam Raj](https://github.com/Itscrazyshivam)**
 
+</div>
