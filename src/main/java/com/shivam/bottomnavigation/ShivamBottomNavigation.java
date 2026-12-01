@@ -35,7 +35,9 @@ public class ShivamBottomNavigation extends FrameLayout {
         void onItemSelected(int itemId);
     }
 
-    private static final long ANIMATION_DURATION = 400L;
+    private static final long ANIMATION_DURATION = 200L;
+    private static final long ITEM_EXPANSION_DURATION = 250L;
+    private static final float INDICATOR_STRETCH_FACTOR = 0.15f;
 
     private FrameLayout container;
     private LinearLayout itemsContainer;
@@ -586,10 +588,11 @@ public class ShivamBottomNavigation extends FrameLayout {
         int currentWidth = ((FrameLayout.LayoutParams) indicator.getLayoutParams()).width;
         if (currentWidth <= 0) currentWidth = bounds.width;
 
-        final float fromX = startX;
-        final float toX = bounds.x;
+        final float fromCenter = startX + currentWidth / 2f;
+        final float toCenter = bounds.x + bounds.width / 2f;
         final float fromWidth = currentWidth;
         final float toWidth = bounds.width;
+        final float travelDistance = Math.abs(toCenter - fromCenter);
 
         ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         indicatorAnimator = animator;
@@ -597,9 +600,19 @@ public class ShivamBottomNavigation extends FrameLayout {
         animator.setInterpolator(new DecelerateInterpolator(1.5f));
         animator.addUpdateListener(valueAnimator -> {
             if (indicatorAnimator != animator) return;
+
             float fraction = (float) valueAnimator.getAnimatedValue();
-            float x = fromX + (toX - fromX) * fraction;
-            int width = Math.max(1, Math.round(fromWidth + (toWidth - fromWidth) * fraction));
+            float center = fromCenter + (toCenter - fromCenter) * fraction;
+            float baseWidth = fromWidth + (toWidth - fromWidth) * fraction;
+
+            // Add a subtle pill-like stretch while travelling, then let it
+            // settle back to its exact target shape at the end of the slide.
+            float stretch = Math.min(baseWidth * INDICATOR_STRETCH_FACTOR,
+                    travelDistance * 0.08f)
+                    * (float) Math.sin(Math.PI * fraction);
+
+            int width = Math.max(1, Math.round(baseWidth + stretch));
+            float x = center - width / 2f;
             setIndicatorBounds(x, width, bounds.height);
         });
         animator.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -647,7 +660,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         itemWeightAnimator = animator;
-        animator.setDuration(ANIMATION_DURATION);
+        animator.setDuration(ITEM_EXPANSION_DURATION);
         animator.setInterpolator(new DecelerateInterpolator(1.5f));
 
         animator.addUpdateListener(valueAnimator -> {
