@@ -237,8 +237,8 @@ shivambottomnavigation/build/outputs/aar/
 ## Version history
 
 - **1.0.0** — Initial stable release.
-- **1.0.1** — Bug fixes.
-- **1.0.2** — Sequenced indicator and item expansion animations, improved measurement, and selected-item state restoration.
+- **1.0.2** — Bug fixes.
+- **1.0.3** — Sequenced indicator and item expansion animations, improved measurement, and selected-item state restoration.
 
 Check the [JitPack page](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation) for published versions and build status.
 
