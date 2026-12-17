@@ -184,6 +184,7 @@ boolean liquidGlassEnabled = bottomNavigation.isLiquidGlassEffectEnabled();
 bottomNavigation.setThemeMode(ShivamBottomNavigation.THEME_AUTO);
 
 bottomNavigation.setBarRadius(32f);
+bottomNavigation.setBarStroke(1f, Color.parseColor("#22000000"));
 bottomNavigation.setIndicatorRadius(100f);
 bottomNavigation.setIndicatorAlpha(0.5f);
 bottomNavigation.setIndicatorMargins(4, 4, 4, 4);
@@ -215,6 +216,8 @@ boolean favoritesEnabled = bottomNavigation.isItemEnabled(R.id.nav_favorites);
 | `cbnTextVisibility` | Title visibility: `none`, `selected`, or `all` |
 | `cbnBarColor` | Navigation bar color |
 | `cbnBarRadius` | Navigation bar corner radius |
+| `cbnBarStrokeWidth` | Navigation bar border stroke width |
+| `cbnBarStrokeColor` | Navigation bar border stroke color |
 | `cbnBarBackground` | Custom navigation bar drawable |
 | `cbnIndicatorColor` | Indicator color |
 | `cbnIndicatorRadius` | Indicator corner radius |

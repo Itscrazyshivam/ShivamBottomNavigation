@@ -27,6 +27,8 @@
 
         <attr name="cbnBarColor" format="color"/>
         <attr name="cbnBarRadius" format="dimension"/>
+        <attr name="cbnBarStrokeWidth" format="dimension"/>
+        <attr name="cbnBarStrokeColor" format="color"/>
         <attr name="cbnBarBackground" format="reference"/>
 
         <attr name="cbnIndicatorColor" format="color"/>
