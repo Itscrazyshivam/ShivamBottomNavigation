@@ -30,6 +30,7 @@ Create a polished navigation experience with an expanding selected item, a slidi
 - **Runtime styling:** customize icon size, icon tint, text visibility, typography and colors.
 - **Custom backgrounds:** provide drawable backgrounds for the bar and indicator.
 - **RTL-aware layout:** supports right-to-left layout direction.
+- **Liquid Glass interaction:** subtle translucent hover highlight for mouse/stylus and animated glass feedback on touch.
 - **Animation control:** enable or disable selection animations.
 - **Selection state restoration:** restores the selected menu item after view recreation.
 
@@ -109,6 +110,7 @@ Then add the navigation view:
     android:layout_height="64dp"
     app:cbnMenu="@menu/bottom_navigation_menu"
     app:cbnAnimationEnabled="true"
+    app:cbnLiquidGlassEffect="true"
     app:cbnIconSize="24dp"
     app:cbnIconColor="#777777"
     app:cbnSelectedIconColor="#1C1B1F"
@@ -179,6 +181,7 @@ bottomNavigation.setAnimationEnabled(true);
 |---|---|
 | `cbnMenu` | Menu resource used to create navigation items |
 | `cbnAnimationEnabled` | Enables or disables selection animations |
+| `cbnLiquidGlassEffect` | Enables the translucent hover (mouse/stylus) and touch-press effect; defaults to `true` and can be disabled with `false` |
 | `cbnIconSize` | Navigation icon size |
 | `cbnIconColor` | Default icon color |
 | `cbnSelectedIconColor` | Selected icon color |
