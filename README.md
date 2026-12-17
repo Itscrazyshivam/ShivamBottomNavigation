@@ -30,7 +30,7 @@ Create a polished navigation experience with an expanding selected item, a slidi
 - **Runtime styling:** customize icon size, icon tint, text visibility, typography and colors.
 - **Custom backgrounds:** provide drawable backgrounds for the bar and indicator.
 - **RTL-aware layout:** supports right-to-left layout direction.
-- **Liquid Glass interaction:** subtle translucent hover highlight for mouse/stylus and animated glass feedback on touch.
+- **Liquid Glass interaction:** subtle translucent hover highlight for mouse/stylus, animated touch feedback, and drag-to-preview support that moves the glass highlight and indicator under your finger.
 - **Animation control:** enable or disable selection animations.
 - **Selection state restoration:** restores the selected menu item after view recreation.
 
@@ -184,7 +184,7 @@ bottomNavigation.setLiquidGlassEffectEnabled(true);
 |---|---|
 | `cbnMenu` | Menu resource used to create navigation items |
 | `cbnAnimationEnabled` | Enables or disables selection animations |
-| `cbnLiquidGlassEffect` | Enables the translucent hover (mouse/stylus) and touch-press effect; defaults to `true` and can be disabled with `false` |
+| `cbnLiquidGlassEffect` | Enables translucent mouse/stylus hover, touch-press feedback, and finger-drag indicator preview; defaults to `true` and can be disabled with `false` |
 | `cbnIconSize` | Navigation icon size |
 | `cbnIconColor` | Default icon color |
 | `cbnSelectedIconColor` | Selected icon color |
