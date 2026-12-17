@@ -169,6 +169,9 @@ int selectedPosition = bottomNavigation.getSelectedItemPosition();
 ```java
 // Enable or disable selection animations
 bottomNavigation.setAnimationEnabled(true);
+
+// Enable or disable Liquid Glass hover and touch feedback
+bottomNavigation.setLiquidGlassEffectEnabled(true);
 ```
 
 ### Menu note
