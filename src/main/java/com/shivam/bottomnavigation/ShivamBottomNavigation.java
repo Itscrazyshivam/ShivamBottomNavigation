@@ -16,6 +16,7 @@ import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
@@ -76,6 +77,7 @@ public class ShivamBottomNavigation extends FrameLayout {
     private Drawable indicatorBackground;
 
     private boolean animationEnabled = true;
+    private boolean liquidGlassEffectEnabled = true;
     private boolean indicatorInitialized = false;
 
     private int indicatorMarginStart;
@@ -228,6 +230,11 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         animationEnabled = a.getBoolean(
                 R.styleable.CustomBottomNavigation_cbnAnimationEnabled,
+                true
+        );
+
+        liquidGlassEffectEnabled = a.getBoolean(
+                R.styleable.CustomBottomNavigation_cbnLiquidGlassEffect,
                 true
         );
 
@@ -463,6 +470,31 @@ public class ShivamBottomNavigation extends FrameLayout {
 
 
 
+        // iOS 26-inspired Liquid Glass interaction: pointer hover and touch press.
+        item.setOnHoverListener((view, event) -> {
+            if (!liquidGlassEffectEnabled) return false;
+
+            if (event.getAction() == MotionEvent.ACTION_HOVER_ENTER) {
+                setItemGlassState(view, true);
+            } else if (event.getAction() == MotionEvent.ACTION_HOVER_EXIT) {
+                setItemGlassState(view, false);
+            }
+            return false;
+        });
+
+        // Return false so the normal click listener and accessibility handling remain intact.
+        item.setOnTouchListener((view, event) -> {
+            if (!liquidGlassEffectEnabled) return false;
+
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                setItemGlassState(view, true);
+            } else if (event.getAction() == MotionEvent.ACTION_UP
+                    || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                setItemGlassState(view, false);
+            }
+            return false;
+        });
+
         item.setOnClickListener(v -> {
 
             if (selectedPosition == position) return;
@@ -471,6 +503,40 @@ public class ShivamBottomNavigation extends FrameLayout {
         });
 
         updateItemStyle(position, false);
+    }
+
+    /**
+     * Applies a lightweight translucent highlight and lift while an item is
+     * hovered by a mouse/stylus or pressed by touch. This is a native Android
+     * approximation of the iOS Liquid Glass interaction, not a live refractive blur.
+     */
+    private void setItemGlassState(View item, boolean active) {
+        if (!liquidGlassEffectEnabled || item == null) return;
+
+        item.animate().cancel();
+        if (active) {
+            GradientDrawable glass = new GradientDrawable();
+            glass.setColor(Color.argb(34, 255, 255, 255));
+            glass.setCornerRadius(dp(22));
+            glass.setStroke(dp(1), Color.argb(72, 255, 255, 255));
+            item.setBackground(glass);
+            item.animate()
+                    .scaleX(1.035f)
+                    .scaleY(1.035f)
+                    .translationZ(dp(4))
+                    .setDuration(150L)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        } else {
+            item.setBackground(null);
+            item.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .translationZ(0f)
+                    .setDuration(180L)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        }
     }
 
     // ---------------------------------------------------------
@@ -956,6 +1022,20 @@ public class ShivamBottomNavigation extends FrameLayout {
 
     public void setAnimationEnabled(boolean enabled) {
         animationEnabled = enabled;
+    }
+
+    /** Enables or disables the Liquid Glass-style hover and touch feedback. */
+    public void setLiquidGlassEffectEnabled(boolean enabled) {
+        liquidGlassEffectEnabled = enabled;
+        if (!enabled) {
+            for (View item : itemViews) {
+                item.animate().cancel();
+                item.setBackground(null);
+                item.setScaleX(1f);
+                item.setScaleY(1f);
+                item.setTranslationZ(0f);
+            }
+        }
     }
 
     public void setIconSize(int sizeDp) {
