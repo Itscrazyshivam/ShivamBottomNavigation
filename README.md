@@ -120,6 +120,7 @@ Then add the navigation view:
     app:cbnBarRadius="32dp"
     app:cbnIndicatorColor="#D6D4D5"
     app:cbnIndicatorRadius="100dp"
+    app:cbnIndicatorAlpha="0.5"
     app:cbnIndicatorMarginStart="4dp"
     app:cbnIndicatorMarginEnd="4dp"
     app:cbnIndicatorMarginTop="4dp"
@@ -190,6 +191,7 @@ bottomNavigation.setAnimationEnabled(true);
 | `cbnBarBackground` | Custom navigation bar drawable |
 | `cbnIndicatorColor` | Indicator color |
 | `cbnIndicatorRadius` | Indicator corner radius |
+| `cbnIndicatorAlpha` | Indicator opacity from `0.0` (transparent) to `1.0` (opaque); defaults to `1.0` when omitted |
 | `cbnIndicatorBackground` | Custom indicator drawable |
 | `cbnIndicatorMarginStart` | Indicator start margin |
 | `cbnIndicatorMarginTop` | Indicator top margin |
