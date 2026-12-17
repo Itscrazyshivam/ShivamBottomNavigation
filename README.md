@@ -2,9 +2,9 @@
 
 # ShivamBottomNavigation
 
-**A modern, animated and customizable bottom navigation library for Android, built with Java.**
+**A modern, liquid-animated, and customizable bottom navigation SDK for Android, built with pure Java and zero external dependencies.**
 
-Create a polished navigation experience with an expanding selected item, a sliding indicator, and flexible styling APIs.
+Create a fluid navigation bar featuring spring-physics Liquid Glass hover and drag tracking, expanding active tabs, adaptive Black & White defaults, and customizable bar strokes.
 
 [![JitPack](https://jitpack.io/v/Itscrazyshivam/ShivamBottomNavigation.svg)](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation)
 ![Android](https://img.shields.io/badge/Android-API%2021%2B-3DDC84?logo=android&logoColor=white)
@@ -23,17 +23,14 @@ Create a polished navigation experience with an expanding selected item, a slidi
 
 ## Features
 
-- **Animated selection:** choreographed liquid indicator slide with stretch, smooth item expansion, active icon pop, and color/label cross-fades.
-- **Black & White default theme:** adaptive monochrome defaults for Light and Dark modes (`cbnTheme`: `auto`, `light`, `dark`).
-- **Expandable items:** selected and unselected items use different layout weights.
-- **Custom indicator:** configure its color, shape, background, margins and padding.
-- **XML menu support:** define navigation destinations with a standard Android menu resource.
-- **Runtime styling:** customize icon size, icon tint, text visibility, typography and colors.
-- **Custom backgrounds:** provide drawable backgrounds for the bar and indicator.
-- **RTL-aware layout:** supports right-to-left layout direction.
-- **Liquid Glass interaction:** physics-driven floating glass capsule that glides smoothly from item to item on hover or finger drag, adapts to light and dark bars, lifts nearby items, and previews the indicator under your finger.
-- **Animation control:** enable or disable selection animations.
-- **Selection state restoration:** restores the selected menu item after view recreation.
+- **Liquid spring selection:** underdamped spring slide with velocity-coupled stretch/squash, liquid glass sheen pulse, elastic item expansion, icon pop, and smooth color/label cross-fades—triggered on both user interaction and programmatic selection.
+- **Single-pill Liquid Glass hover & drag:** physics-driven floating glass capsule that glides smoothly from item to item on mouse/stylus hover or finger drag with zero duplicate indicators, returning seamlessly on exit.
+- **Black & White default theme:** adaptive monochrome defaults for Light and Dark modes (`cbnTheme`: `auto`, `light`, `dark`) with automatic contrast-aware glass highlights.
+- **Bar border stroke:** configure navigation bar outline width and color in XML (`cbnBarStrokeWidth`, `cbnBarStrokeColor`) or Java.
+- **Expandable items:** selected and unselected items animate smoothly between layout weights.
+- **Custom indicator:** configure its color, shape, alpha, background, margins, and padding.
+- **XML menu & runtime state:** define destinations via Android menu resources and enable/disable items at runtime.
+- **RTL-aware layout & state restoration:** supports right-to-left layouts and restores selection across configuration changes.
 
 ## Installation
 
@@ -58,7 +55,7 @@ The version badge at the top of this README is linked to JitPack and reflects th
 
 ```groovy
 dependencies {
-    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.6'
+    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.7'
 }
 ```
 
@@ -110,18 +107,14 @@ Then add the navigation view:
     android:layout_width="match_parent"
     android:layout_height="64dp"
     app:cbnMenu="@menu/bottom_navigation_menu"
+    app:cbnTheme="auto"
     app:cbnAnimationEnabled="true"
     app:cbnLiquidGlassEffect="true"
     app:cbnIconSize="24dp"
-    app:cbnIconColor="#777777"
-    app:cbnSelectedIconColor="#1C1B1F"
     app:cbnTextSize="12sp"
-    app:cbnTextColor="#777777"
-    app:cbnSelectedTextColor="#1C1B1F"
     app:cbnTextVisibility="selected"
-    app:cbnBarColor="#FFFFFF"
     app:cbnBarRadius="32dp"
-    app:cbnIndicatorColor="#D6D4D5"
+    app:cbnBarStrokeWidth="1dp"
     app:cbnIndicatorRadius="100dp"
     app:cbnIndicatorAlpha="0.5"
     app:cbnIndicatorMarginStart="4dp"
@@ -129,6 +122,9 @@ Then add the navigation view:
     app:cbnIndicatorMarginTop="4dp"
     app:cbnIndicatorMarginBottom="4dp" />
 ```
+
+> [!TIP]
+> With `app:cbnTheme="auto"` (the default), the bar uses crisp **Black & White** colors in both Light and Dark mode automatically. You can override any individual color with `cbnBarColor`, `cbnBarStrokeColor`, `cbnIndicatorColor`, `cbnIconColor`, `cbnSelectedIconColor`, `cbnTextColor`, or `cbnSelectedTextColor`.
 
 ### 3. Handle selection in Java
 
@@ -154,15 +150,16 @@ bottomNavigation.setOnItemSelectedListener(itemId -> {
 ### Selection
 
 ```java
-// Select by menu item ID
+// Select by menu item ID (triggers the liquid spring transition)
 bottomNavigation.setSelectedItemId(R.id.nav_home);
 
-// Select by zero-based position
+// Select by zero-based position (triggers the liquid spring transition)
 bottomNavigation.setSelectedItemPosition(0);
 
-// Read current selection
+// Read current selection and item count
 int selectedId = bottomNavigation.getSelectedItemId();
 int selectedPosition = bottomNavigation.getSelectedItemPosition();
+int itemCount = bottomNavigation.getItemCount();
 ```
 
 ### Animation
@@ -182,9 +179,15 @@ boolean liquidGlassEnabled = bottomNavigation.isLiquidGlassEffectEnabled();
 ```java
 // Switch default Black & White theme mode (THEME_AUTO, THEME_LIGHT, THEME_DARK)
 bottomNavigation.setThemeMode(ShivamBottomNavigation.THEME_AUTO);
+int themeMode = bottomNavigation.getThemeMode();
 
+// Bar corner radius and border stroke
 bottomNavigation.setBarRadius(32f);
+bottomNavigation.setBarStrokeWidth(1f);
+bottomNavigation.setBarStrokeColor(Color.parseColor("#22000000"));
 bottomNavigation.setBarStroke(1f, Color.parseColor("#22000000"));
+
+// Indicator styling and typography
 bottomNavigation.setIndicatorRadius(100f);
 bottomNavigation.setIndicatorAlpha(0.5f);
 bottomNavigation.setIndicatorMargins(4, 4, 4, 4);
@@ -206,7 +209,7 @@ boolean favoritesEnabled = bottomNavigation.isItemEnabled(R.id.nav_favorites);
 | `cbnMenu` | Menu resource used to create navigation items |
 | `cbnTheme` | Default Black &amp; White theme mode: `auto` (system Light/Dark), `light`, or `dark` |
 | `cbnAnimationEnabled` | Enables or disables selection animations |
-| `cbnLiquidGlassEffect` | Enables translucent mouse/stylus hover, touch-press feedback, and finger-drag indicator preview; defaults to `true` and can be disabled with `false` |
+| `cbnLiquidGlassEffect` | Enables the single-pill Liquid Glass hover and drag glide effect; defaults to `true` and can be disabled with `false` |
 | `cbnIconSize` | Navigation icon size |
 | `cbnIconColor` | Default icon color |
 | `cbnSelectedIconColor` | Selected icon color |
@@ -251,19 +254,19 @@ git clone https://github.com/Itscrazyshivam/ShivamBottomNavigation.git
 Open the project in Android Studio, sync Gradle, and build the library:
 
 ```bash
-./gradlew :shivambottomnavigation:assembleRelease
+./gradlew assembleRelease
 ```
 
 On Windows:
 
 ```bat
-gradlew.bat :shivambottomnavigation:assembleRelease
+gradlew.bat assembleRelease
 ```
 
 The release AAR is generated in:
 
 ```text
-shivambottomnavigation/build/outputs/aar/
+build/outputs/aar/
 ```
 
 ## Version history
@@ -272,7 +275,8 @@ shivambottomnavigation/build/outputs/aar/
 - **1.0.2** — Bug fixes.
 - **1.0.3** — Sequenced indicator and item expansion animations, improved measurement, and selected-item state restoration.
 - **1.0.4** — Liquid Glass hover/touch feedback and drag indicator preview.
-- **1.0.6** — Physics-driven floating Liquid Glass capsule, unified single-pill hover/drag, adaptive Black & White default theme (`cbnTheme`), choreographed selection animations, and runtime styling setters.
+- **1.0.6** — Physics-driven floating Liquid Glass capsule, adaptive Black & White default theme (`cbnTheme`), and runtime styling setters.
+- **1.0.7** — Eliminated duplicate indicators on hover/drag with unified single-pill handoff, added bar background stroke width/color (`cbnBarStrokeWidth`, `cbnBarStrokeColor`), and added liquid spring selection animations for both user interactions and programmatic selection.
 
 Check the [JitPack page](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation) for published versions and build status.
 
