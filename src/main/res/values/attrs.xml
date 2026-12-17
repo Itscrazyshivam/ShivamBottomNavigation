@@ -25,6 +25,7 @@
 
         <attr name="cbnIndicatorColor" format="color"/>
         <attr name="cbnIndicatorRadius" format="dimension"/>
+        <attr name="cbnIndicatorAlpha" format="float"/>
         <attr name="cbnIndicatorBackground" format="reference"/>
 
 
