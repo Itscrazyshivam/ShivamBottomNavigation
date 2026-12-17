@@ -42,6 +42,7 @@
         <attr name="cbnIndicatorPaddingBottom" format="dimension" />
 
         <attr name="cbnAnimationEnabled" format="boolean"/>
+        <attr name="cbnLiquidGlassEffect" format="boolean"/>
 
     </declare-styleable>
 
