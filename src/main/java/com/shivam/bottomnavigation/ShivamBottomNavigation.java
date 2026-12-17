@@ -482,17 +482,37 @@ public class ShivamBottomNavigation extends FrameLayout {
             return false;
         });
 
-        // Return false so the normal click listener and accessibility handling remain intact.
+        // Track the complete touch gesture so the glass highlight and indicator
+        // can follow the finger across neighboring navigation items while held.
         item.setOnTouchListener((view, event) -> {
-            if (!liquidGlassEffectEnabled) return false;
-
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                setItemGlassState(view, true);
-            } else if (event.getAction() == MotionEvent.ACTION_UP
-                    || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                setItemGlassState(view, false);
+                updateDraggedItem(position);
+                return true;
             }
-            return false;
+
+            if (event.getAction() == MotionEvent.ACTION_MOVE) {
+                int targetPosition = findItemAtScreenPoint(event.getRawX(), event.getRawY());
+                if (targetPosition >= 0) updateDraggedItem(targetPosition);
+                return true;
+            }
+
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+                int targetPosition = findItemAtScreenPoint(event.getRawX(), event.getRawY());
+                if (targetPosition >= 0) {
+                    updateDraggedItem(targetPosition);
+                    itemViews.get(targetPosition).performClick();
+                } else {
+                    resetDraggedItem();
+                }
+                return true;
+            }
+
+            if (event.getAction() == MotionEvent.ACTION_CANCEL) {
+                resetDraggedItem();
+                return true;
+            }
+
+            return true;
         });
 
         item.setOnClickListener(v -> {
@@ -503,6 +523,49 @@ public class ShivamBottomNavigation extends FrameLayout {
         });
 
         updateItemStyle(position, false);
+    }
+
+    private int findItemAtScreenPoint(float screenX, float screenY) {
+        int[] location = new int[2];
+        for (int i = 0; i < itemViews.size(); i++) {
+            View item = itemViews.get(i);
+            item.getLocationOnScreen(location);
+            float left = location[0];
+            float top = location[1];
+            if (screenX >= left && screenX < left + item.getWidth()
+                    && screenY >= top && screenY < top + item.getHeight()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void updateDraggedItem(int position) {
+        if (position < 0 || position >= itemViews.size()) return;
+
+        // Remove the pressed glass state from the previous item.
+        for (int i = 0; i < itemViews.size(); i++) {
+            if (i != position && itemViews.get(i).isPressed()) {
+                itemViews.get(i).setPressed(false);
+                setItemGlassState(itemViews.get(i), false);
+            }
+        }
+
+        View hoveredItem = itemViews.get(position);
+        hoveredItem.setPressed(true);
+        setItemGlassState(hoveredItem, true);
+
+        // Preview the indicator under the finger without changing selection yet.
+        IndicatorBounds bounds = getIndicatorBounds(hoveredItem);
+        if (bounds != null) setIndicatorBounds(bounds.x, bounds.width, bounds.height);
+    }
+
+    private void resetDraggedItem() {
+        for (View item : itemViews) {
+            item.setPressed(false);
+            setItemGlassState(item, false);
+        }
+        updateIndicatorFromSelectedItem();
     }
 
     /**
