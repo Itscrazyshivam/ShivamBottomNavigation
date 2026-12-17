@@ -72,6 +72,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
     private int indicatorColor;
     private float indicatorRadius;
+    private float indicatorAlpha = 1f;
     private Drawable indicatorBackground;
 
     private boolean animationEnabled = true;
@@ -214,6 +215,11 @@ public class ShivamBottomNavigation extends FrameLayout {
         indicatorRadius = a.getDimension(
                 R.styleable.CustomBottomNavigation_cbnIndicatorRadius,
                 indicatorRadius
+        );
+
+        indicatorAlpha = a.getFloat(
+                R.styleable.CustomBottomNavigation_cbnIndicatorAlpha,
+                1f
         );
 
         indicatorBackground = a.getDrawable(
@@ -862,6 +868,7 @@ public class ShivamBottomNavigation extends FrameLayout {
         );
 
         indicator.setBackground(insetDrawable);
+        indicator.setAlpha(indicatorAlpha);
     }
 
     private void updateEdgeItemPadding(int selectedPosition) {
