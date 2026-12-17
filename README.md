@@ -58,7 +58,7 @@ The version badge at the top of this README is linked to JitPack and reflects th
 
 ```groovy
 dependencies {
-    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.3'
+    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.6'
 }
 ```
 
@@ -268,6 +268,8 @@ shivambottomnavigation/build/outputs/aar/
 - **1.0.0** — Initial stable release.
 - **1.0.2** — Bug fixes.
 - **1.0.3** — Sequenced indicator and item expansion animations, improved measurement, and selected-item state restoration.
+- **1.0.4** — Liquid Glass hover/touch feedback and drag indicator preview.
+- **1.0.6** — Physics-driven floating Liquid Glass capsule, unified single-pill hover/drag, adaptive Black & White default theme (`cbnTheme`), choreographed selection animations, and runtime styling setters.
 
 Check the [JitPack page](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation) for published versions and build status.
 
