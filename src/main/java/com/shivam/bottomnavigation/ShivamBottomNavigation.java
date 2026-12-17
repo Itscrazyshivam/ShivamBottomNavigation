@@ -3,6 +3,7 @@ package com.shivam.bottomnavigation;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -28,7 +29,7 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -46,9 +47,15 @@ public class ShivamBottomNavigation extends FrameLayout {
         void onItemSelected(int itemId);
     }
 
-    private static final long ANIMATION_DURATION = 200L;
-    private static final long ITEM_EXPANSION_DURATION = 250L;
-    private static final float INDICATOR_STRETCH_FACTOR = 0.15f;
+    /** Automatically adapts Black & White defaults to system Light/Dark mode. */
+    public static final int THEME_AUTO = 0;
+    /** Light Black & White default theme (white bar, black accents). */
+    public static final int THEME_LIGHT = 1;
+    /** Dark Black & White default theme (black bar, white accents). */
+    public static final int THEME_DARK = 2;
+
+    private static final long SELECTION_ANIMATION_DURATION = 320L;
+    private static final float INDICATOR_STRETCH_FACTOR = 0.16f;
 
     private FrameLayout container;
     private LinearLayout itemsContainer;
@@ -65,6 +72,7 @@ public class ShivamBottomNavigation extends FrameLayout {
     private int selectedPosition = -1;
 
     private int menuResource;
+    private int themeMode = THEME_AUTO;
 
     private int iconSize;
     private int iconColor;
@@ -86,6 +94,13 @@ public class ShivamBottomNavigation extends FrameLayout {
     private float indicatorAlpha = 1f;
     private Drawable indicatorBackground;
 
+    private boolean hasCustomIconColor = false;
+    private boolean hasCustomSelectedIconColor = false;
+    private boolean hasCustomTextColor = false;
+    private boolean hasCustomSelectedTextColor = false;
+    private boolean hasCustomBarColor = false;
+    private boolean hasCustomIndicatorColor = false;
+
     private boolean animationEnabled = true;
     private boolean liquidGlassEffectEnabled = true;
     private boolean indicatorInitialized = false;
@@ -102,8 +117,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
     private static final int ITEM_WIDTH_DP = 68;
 
-    private ValueAnimator itemWeightAnimator;
-    private ValueAnimator indicatorAnimator;
+    private ValueAnimator selectionAnimator;
 
     private boolean pendingRestore;
     private int restoredItemId = View.NO_ID;
@@ -117,8 +131,6 @@ public class ShivamBottomNavigation extends FrameLayout {
     private static final float GLASS_POSITION_ZETA = 0.86f;
     private static final float GLASS_WIDTH_OMEGA = 22f;
     private static final float GLASS_WIDTH_ZETA = 0.98f;
-    private static final float GLASS_INDICATOR_OMEGA = 28f;
-    private static final float GLASS_INDICATOR_ZETA = 0.90f;
     private static final float GLASS_MAX_STRETCH = 0.16f;
     private static final float GLASS_MAX_SQUASH_Y = 0.05f;
     private static final float GLASS_MAX_ITEM_SCALE = 0.045f;
@@ -154,11 +166,6 @@ public class ShivamBottomNavigation extends FrameLayout {
     private float glassCurrentScale = 0.90f;
     private float glassTargetScale = 0.90f;
 
-    private float indicatorPreviewCenterX;
-    private float indicatorPreviewWidth;
-    private float indicatorPreviewVelX;
-    private float indicatorPreviewWidthVel;
-
     private final Choreographer.FrameCallback glassFrameCallback =
             this::onGlassAnimationFrame;
 
@@ -184,18 +191,10 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         iconSize = dp(24);
         textSize = sp(12);
-
-        iconColor = Color.GRAY;
-        selectedIconColor = Color.WHITE;
-
-        textColor = Color.GRAY;
-        selectedTextColor = Color.WHITE;
-
-        barColor = Color.parseColor("#191919");
         barRadius = dp(32);
-
-        indicatorColor = Color.parseColor("#E83E8C");
         indicatorRadius = dp(100);
+
+        applyDefaultThemeColors(context);
 
         readAttributes(context, attrs);
 
@@ -208,6 +207,37 @@ public class ShivamBottomNavigation extends FrameLayout {
         }
     }
 
+    private boolean isDarkThemeActive(Context context) {
+        if (themeMode == THEME_DARK) return true;
+        if (themeMode == THEME_LIGHT) return false;
+        int nightFlags = context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
+        return nightFlags == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /**
+     * Applies the default monochrome Black & White palette for Light or Dark mode
+     * without overriding any color explicitly customized by the caller.
+     */
+    private void applyDefaultThemeColors(Context context) {
+        boolean dark = isDarkThemeActive(context);
+        if (dark) {
+            if (!hasCustomIconColor) iconColor = Color.parseColor("#8E8E93");
+            if (!hasCustomSelectedIconColor) selectedIconColor = Color.WHITE;
+            if (!hasCustomTextColor) textColor = Color.parseColor("#8E8E93");
+            if (!hasCustomSelectedTextColor) selectedTextColor = Color.WHITE;
+            if (!hasCustomBarColor) barColor = Color.parseColor("#0B0B0C");
+            if (!hasCustomIndicatorColor) indicatorColor = Color.WHITE;
+        } else {
+            if (!hasCustomIconColor) iconColor = Color.parseColor("#757575");
+            if (!hasCustomSelectedIconColor) selectedIconColor = Color.BLACK;
+            if (!hasCustomTextColor) textColor = Color.parseColor("#757575");
+            if (!hasCustomSelectedTextColor) selectedTextColor = Color.BLACK;
+            if (!hasCustomBarColor) barColor = Color.WHITE;
+            if (!hasCustomIndicatorColor) indicatorColor = Color.BLACK;
+        }
+    }
+
     private void readAttributes(Context context, AttributeSet attrs) {
 
         if (attrs == null) return;
@@ -216,6 +246,12 @@ public class ShivamBottomNavigation extends FrameLayout {
                 attrs,
                 R.styleable.CustomBottomNavigation
         );
+
+        themeMode = a.getInt(
+                R.styleable.CustomBottomNavigation_cbnTheme,
+                THEME_AUTO
+        );
+        applyDefaultThemeColors(context);
 
         menuResource = a.getResourceId(
                 R.styleable.CustomBottomNavigation_cbnMenu, 0
@@ -226,40 +262,55 @@ public class ShivamBottomNavigation extends FrameLayout {
                 dp(24)
         );
 
-        iconColor = a.getColor(
-                R.styleable.CustomBottomNavigation_cbnIconColor,
-                Color.GRAY
-        );
+        if (a.hasValue(R.styleable.CustomBottomNavigation_cbnIconColor)) {
+            hasCustomIconColor = true;
+            iconColor = a.getColor(
+                    R.styleable.CustomBottomNavigation_cbnIconColor,
+                    iconColor
+            );
+        }
 
-        selectedIconColor = a.getColor(
-                R.styleable.CustomBottomNavigation_cbnSelectedIconColor,
-                Color.WHITE
-        );
+        if (a.hasValue(R.styleable.CustomBottomNavigation_cbnSelectedIconColor)) {
+            hasCustomSelectedIconColor = true;
+            selectedIconColor = a.getColor(
+                    R.styleable.CustomBottomNavigation_cbnSelectedIconColor,
+                    selectedIconColor
+            );
+        }
 
         textSize = a.getDimensionPixelSize(
                 R.styleable.CustomBottomNavigation_cbnTextSize,
                 sp(12)
         );
 
-        textColor = a.getColor(
-                R.styleable.CustomBottomNavigation_cbnTextColor,
-                Color.GRAY
-        );
+        if (a.hasValue(R.styleable.CustomBottomNavigation_cbnTextColor)) {
+            hasCustomTextColor = true;
+            textColor = a.getColor(
+                    R.styleable.CustomBottomNavigation_cbnTextColor,
+                    textColor
+            );
+        }
 
-        selectedTextColor = a.getColor(
-                R.styleable.CustomBottomNavigation_cbnSelectedTextColor,
-                Color.WHITE
-        );
+        if (a.hasValue(R.styleable.CustomBottomNavigation_cbnSelectedTextColor)) {
+            hasCustomSelectedTextColor = true;
+            selectedTextColor = a.getColor(
+                    R.styleable.CustomBottomNavigation_cbnSelectedTextColor,
+                    selectedTextColor
+            );
+        }
 
         textVisibility = a.getInt(
                 R.styleable.CustomBottomNavigation_cbnTextVisibility,
                 1
         );
 
-        barColor = a.getColor(
-                R.styleable.CustomBottomNavigation_cbnBarColor,
-                barColor
-        );
+        if (a.hasValue(R.styleable.CustomBottomNavigation_cbnBarColor)) {
+            hasCustomBarColor = true;
+            barColor = a.getColor(
+                    R.styleable.CustomBottomNavigation_cbnBarColor,
+                    barColor
+            );
+        }
 
         barRadius = a.getDimension(
                 R.styleable.CustomBottomNavigation_cbnBarRadius,
@@ -270,10 +321,13 @@ public class ShivamBottomNavigation extends FrameLayout {
                 R.styleable.CustomBottomNavigation_cbnBarBackground
         );
 
-        indicatorColor = a.getColor(
-                R.styleable.CustomBottomNavigation_cbnIndicatorColor,
-                indicatorColor
-        );
+        if (a.hasValue(R.styleable.CustomBottomNavigation_cbnIndicatorColor)) {
+            hasCustomIndicatorColor = true;
+            indicatorColor = a.getColor(
+                    R.styleable.CustomBottomNavigation_cbnIndicatorColor,
+                    indicatorColor
+            );
+        }
 
         indicatorRadius = a.getDimension(
                 R.styleable.CustomBottomNavigation_cbnIndicatorRadius,
@@ -533,12 +587,12 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         itemViews.add(item);
 
-        // Keep the indicator aligned with the real selected-item bounds
-        // whenever weighted layout changes during the expansion animation.
+        // Keep the indicator aligned with the selected item when layout changes
+        // outside an active selection or drag animation.
         item.addOnLayoutChangeListener((view, left, top, right, bottom,
                                         oldLeft, oldTop, oldRight, oldBottom) -> {
-            if (position == selectedPosition && indicatorAnimator == null
-                    && !indicatorPreviewActive && itemWeightAnimator != null) {
+            if (position == selectedPosition && selectionAnimator == null
+                    && !indicatorPreviewActive && indicatorInitialized) {
                 updateIndicatorFromSelectedItem();
             }
         });
@@ -762,7 +816,7 @@ public class ShivamBottomNavigation extends FrameLayout {
         if (targetPos >= 0 && targetPos != selectedPosition) {
             itemViews.get(targetPos).performClick();
         } else if (wasPreviewingIndicator) {
-            animateIndicatorToSelectedItem(null, true);
+            animateItemSelection(selectedPosition, selectedPosition, true);
         }
     }
 
@@ -782,24 +836,7 @@ public class ShivamBottomNavigation extends FrameLayout {
             return;
         }
 
-        ValueAnimator activeAnim = indicatorAnimator;
-        indicatorAnimator = null;
-        if (activeAnim != null) activeAnim.cancel();
-
-        FrameLayout.LayoutParams params =
-                (FrameLayout.LayoutParams) indicator.getLayoutParams();
-        int currentWidth = params.width;
-        if (currentWidth <= 0 && selectedPosition >= 0
-                && selectedPosition < itemViews.size()) {
-            IndicatorBounds bounds = getIndicatorBounds(itemViews.get(selectedPosition));
-            if (bounds != null) currentWidth = bounds.width;
-        }
-        if (currentWidth <= 0) currentWidth = dp(ITEM_WIDTH_DP);
-
-        indicatorPreviewWidth = currentWidth;
-        indicatorPreviewCenterX = indicator.getTranslationX() + currentWidth * 0.5f;
-        indicatorPreviewVelX = 0f;
-        indicatorPreviewWidthVel = 0f;
+        cancelSelectionAnimations();
         indicatorPreviewActive = true;
     }
 
@@ -984,20 +1021,6 @@ public class ShivamBottomNavigation extends FrameLayout {
                     - 2f * GLASS_WIDTH_ZETA * GLASS_WIDTH_OMEGA * glassWidthVelocity;
             glassWidthVelocity += accelW * subDt;
             glassCurrentWidth += glassWidthVelocity * subDt;
-
-            if (indicatorPreviewActive) {
-                float indAccelX = GLASS_INDICATOR_OMEGA * GLASS_INDICATOR_OMEGA
-                        * (glassCurrentCenterX - indicatorPreviewCenterX)
-                        - 2f * GLASS_INDICATOR_ZETA * GLASS_INDICATOR_OMEGA * indicatorPreviewVelX;
-                indicatorPreviewVelX += indAccelX * subDt;
-                indicatorPreviewCenterX += indicatorPreviewVelX * subDt;
-
-                float indAccelW = GLASS_INDICATOR_OMEGA * GLASS_INDICATOR_OMEGA
-                        * (glassCurrentWidth - indicatorPreviewWidth)
-                        - 2f * GLASS_INDICATOR_ZETA * GLASS_INDICATOR_OMEGA * indicatorPreviewWidthVel;
-                indicatorPreviewWidthVel += indAccelW * subDt;
-                indicatorPreviewWidth += indicatorPreviewWidthVel * subDt;
-            }
         }
 
         float alphaRate = glassTargetAlpha > glassCurrentAlpha ? 18f : 12f;
@@ -1022,25 +1045,13 @@ public class ShivamBottomNavigation extends FrameLayout {
                 && Math.abs(glassTargetAlpha - glassCurrentAlpha) < 0.005f
                 && Math.abs(glassTargetScale - glassCurrentScale) < 0.002f;
 
-        boolean indicatorSettled = !indicatorPreviewActive
-                || (Math.abs(glassCurrentCenterX - indicatorPreviewCenterX) < 0.25f
-                && Math.abs(indicatorPreviewVelX) < 2f
-                && Math.abs(glassCurrentWidth - indicatorPreviewWidth) < 0.25f
-                && Math.abs(indicatorPreviewWidthVel) < 2f);
-
-        if (activeInteraction && glassSettled && indicatorSettled) {
+        if (activeInteraction && glassSettled) {
             glassCurrentCenterX = glassTargetCenterX;
             glassCurrentWidth = glassTargetWidth;
             glassVelocityX = 0f;
             glassWidthVelocity = 0f;
             glassCurrentAlpha = glassTargetAlpha;
             glassCurrentScale = glassTargetScale;
-            if (indicatorPreviewActive) {
-                indicatorPreviewCenterX = glassCurrentCenterX;
-                indicatorPreviewWidth = glassCurrentWidth;
-                indicatorPreviewVelX = 0f;
-                indicatorPreviewWidthVel = 0f;
-            }
             renderGlassAndIndicatorFrame();
             stopGlassLoop();
             return;
@@ -1054,38 +1065,40 @@ public class ShivamBottomNavigation extends FrameLayout {
         float signedVel = clamp(glassVelocityX / speedRef, -1f, 1f);
         float speedNorm = Math.abs(signedVel);
 
-        if (liquidGlassEffectEnabled && liquidGlassView != null && glassHeight > 0f) {
-            float pillWidth = Math.max(1f,
-                    glassCurrentWidth * (1f + GLASS_MAX_STRETCH * speedNorm) * glassCurrentScale);
-            float pillHeight = Math.max(1f,
-                    glassHeight * (1f - GLASS_MAX_SQUASH_Y * speedNorm) * glassCurrentScale);
-            float pillX = glassCurrentCenterX - pillWidth * 0.5f;
-            float pillY = indicatorMarginTop + (glassHeight - pillHeight) * 0.5f;
+        float pillWidth = Math.max(1f,
+                glassCurrentWidth * (1f + GLASS_MAX_STRETCH * speedNorm) * glassCurrentScale);
+        float pillHeight = Math.max(1f,
+                glassHeight * (1f - GLASS_MAX_SQUASH_Y * speedNorm) * glassCurrentScale);
+        float pillX = glassCurrentCenterX - pillWidth * 0.5f;
+        float pillY = indicatorMarginTop + (glassHeight - pillHeight) * 0.5f;
 
+        if (liquidGlassEffectEnabled && liquidGlassView != null && glassHeight > 0f) {
             liquidGlassView.setVisibility(
                     glassCurrentAlpha > 0.005f ? View.VISIBLE : View.INVISIBLE
             );
+            // Keep hover sheen subtle when resting over an unselected tab,
+            // and lock 1:1 to the unified pill when dragging.
+            float effectiveAlpha = indicatorPreviewActive
+                    ? glassCurrentAlpha
+                    : glassCurrentAlpha * 0.88f;
             liquidGlassView.updatePill(
                     pillX,
                     pillY,
                     pillWidth,
                     pillHeight,
                     indicatorRadius,
-                    glassCurrentAlpha,
-                    signedVel
+                    effectiveAlpha,
+                    signedVel,
+                    !indicatorPreviewActive && hoverActive
             );
             updateItemProximityLift();
         } else if (liquidGlassView != null) {
             liquidGlassView.setVisibility(View.INVISIBLE);
         }
 
+        // During drag, the indicator and Liquid Glass capsule move as one unified pill.
         if (indicatorPreviewActive && glassHeight > 0f) {
-            float indSpeedNorm = clamp(Math.abs(indicatorPreviewVelX) / speedRef, 0f, 1f);
-            int previewWidth = Math.max(1,
-                    Math.round(indicatorPreviewWidth * (1f + 0.10f * indSpeedNorm)));
-            int previewHeight = Math.max(1, Math.round(glassHeight));
-            float previewX = indicatorPreviewCenterX - previewWidth * 0.5f;
-            setIndicatorBounds(previewX, previewWidth, previewHeight);
+            setIndicatorBounds(pillX, Math.round(pillWidth), Math.round(glassHeight));
         }
     }
 
@@ -1180,8 +1193,10 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         if (position < 0 || position >= itemViews.size()) return;
 
-        // Stop both phases before changing the selected position. This preserves
-        // the current visual widths/indicator position as the next animation start.
+        int previousPosition = selectedPosition;
+
+        // Stop any active selection transition before changing selection so the
+        // current visual weights and indicator bounds serve as the new start state.
         cancelSelectionAnimations();
 
         selectedPosition = position;
@@ -1198,7 +1213,7 @@ public class ShivamBottomNavigation extends FrameLayout {
             updateItemStyle(i, selected);
         }
 
-        animateItemSelection(position, animate);
+        animateItemSelection(position, previousPosition, animate);
 
         if (notifyListener && listener != null) {
             listener.onItemSelected(selectedItemId);
@@ -1230,10 +1245,13 @@ public class ShivamBottomNavigation extends FrameLayout {
         icon.setImageTintList(
                 new ColorStateList(states, colors)
         );
+        icon.setScaleX(1f);
+        icon.setScaleY(1f);
 
         title.setTextColor(
                 selected ? selectedTextColor : textColor
         );
+        title.setAlpha(1f);
 
         if (textVisibility == 0) {
 
@@ -1256,93 +1274,11 @@ public class ShivamBottomNavigation extends FrameLayout {
     // ---------------------------------------------------------
 
     /**
-     * Selection runs in two phases: move the indicator to the target item's
-     * current bounds, then animate the selected/unselected item weights.
+     * Runs a unified choreographed selection animation: the indicator glides ahead
+     * with subtle liquid stretch while item weights expand, colors cross-fade,
+     * the active icon pops gently, and the selected label fades in smoothly.
      */
-    private void animateItemSelection(int position, boolean animate) {
-        if (position < 0 || position >= itemViews.size()) return;
-
-        animateIndicatorToSelectedItem(
-                () -> animateItemWeights(position, animate),
-                animate
-        );
-    }
-
-    private void animateIndicatorToSelectedItem(Runnable onFinished,
-                                                  boolean animate) {
-        if (selectedPosition < 0 || selectedPosition >= itemViews.size()) {
-            if (onFinished != null) onFinished.run();
-            return;
-        }
-
-        View target = itemViews.get(selectedPosition);
-        if (!target.isLaidOut() || container.getHeight() <= 0) {
-            updateIndicatorFromSelectedItem();
-            if (onFinished != null) onFinished.run();
-            return;
-        }
-
-        IndicatorBounds bounds = getIndicatorBounds(target);
-        if (bounds == null) {
-            if (onFinished != null) onFinished.run();
-            return;
-        }
-
-        if (!animate || !animationEnabled || !indicatorInitialized) {
-            setIndicatorBounds(bounds.x, bounds.width, bounds.height);
-            if (onFinished != null) onFinished.run();
-            return;
-        }
-
-        float startX = indicator.getTranslationX();
-        int currentWidth = ((FrameLayout.LayoutParams) indicator.getLayoutParams()).width;
-        if (currentWidth <= 0) currentWidth = bounds.width;
-
-        final float fromCenter = startX + currentWidth / 2f;
-        final float toCenter = bounds.x + bounds.width / 2f;
-        final float fromWidth = currentWidth;
-        final float toWidth = bounds.width;
-        final float travelDistance = Math.abs(toCenter - fromCenter);
-
-        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
-        indicatorAnimator = animator;
-        animator.setDuration(ANIMATION_DURATION);
-        animator.setInterpolator(new DecelerateInterpolator(1.5f));
-        animator.addUpdateListener(valueAnimator -> {
-            if (indicatorAnimator != animator) return;
-
-            float fraction = (float) valueAnimator.getAnimatedValue();
-            float center = fromCenter + (toCenter - fromCenter) * fraction;
-            float baseWidth = fromWidth + (toWidth - fromWidth) * fraction;
-
-            // Add a subtle pill-like stretch while travelling, then let it
-            // settle back to its exact target shape at the end of the slide.
-            float stretch = Math.min(baseWidth * INDICATOR_STRETCH_FACTOR,
-                    travelDistance * 0.08f)
-                    * (float) Math.sin(Math.PI * fraction);
-
-            int width = Math.max(1, Math.round(baseWidth + stretch));
-            float x = center - width / 2f;
-            setIndicatorBounds(x, width, bounds.height);
-        });
-        animator.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(android.animation.Animator animation) {
-                if (indicatorAnimator != animator) return;
-                setIndicatorBounds(bounds.x, bounds.width, bounds.height);
-                indicatorAnimator = null;
-                if (onFinished != null) onFinished.run();
-            }
-
-            @Override
-            public void onAnimationCancel(android.animation.Animator animation) {
-                if (indicatorAnimator == animator) indicatorAnimator = null;
-            }
-        });
-        animator.start();
-    }
-
-    private void animateItemWeights(int position, boolean animate) {
+    private void animateItemSelection(int position, int previousPosition, boolean animate) {
         if (position < 0 || position >= itemViews.size()) return;
 
         final int count = itemViews.size();
@@ -1361,55 +1297,196 @@ public class ShivamBottomNavigation extends FrameLayout {
                     : NORMAL_ITEM_WEIGHT;
         }
 
-        if (!animate || !animationEnabled || !itemsContainer.isLaidOut()) {
+        View target = itemViews.get(position);
+        if (!animate || !animationEnabled || !indicatorInitialized
+                || !target.isLaidOut() || !itemsContainer.isLaidOut()
+                || container.getHeight() <= 0) {
             applyItemWeights(endWeights);
             itemsContainer.requestLayout();
             itemsContainer.post(this::updateIndicatorFromSelectedItem);
             return;
         }
 
+        final int boundsHeight = container.getHeight()
+                - indicatorMarginTop - indicatorMarginBottom;
+        if (boundsHeight <= 0) {
+            applyItemWeights(endWeights);
+            return;
+        }
+
+        IndicatorBounds endBounds = computeBoundsFromWeights(position, endWeights, boundsHeight);
+        if (endBounds == null) {
+            applyItemWeights(endWeights);
+            itemsContainer.post(this::updateIndicatorFromSelectedItem);
+            return;
+        }
+
+        float startX = indicator.getTranslationX();
+        int currentWidth = ((FrameLayout.LayoutParams) indicator.getLayoutParams()).width;
+        if (currentWidth <= 0) currentWidth = endBounds.width;
+
+        final float fromCenter = startX + currentWidth * 0.5f;
+        final float fromWidth = currentWidth;
+        final float finalToCenter = endBounds.x + endBounds.width * 0.5f;
+        final float travelDistance = Math.abs(finalToCenter - fromCenter);
+        final boolean hasPrevious = previousPosition >= 0
+                && previousPosition < count
+                && previousPosition != position;
+
+        if (textVisibility == 1) {
+            itemTitles.get(position).setAlpha(0f);
+        }
+
         ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
-        itemWeightAnimator = animator;
-        animator.setDuration(ITEM_EXPANSION_DURATION);
-        animator.setInterpolator(new DecelerateInterpolator(1.5f));
+        selectionAnimator = animator;
+        animator.setDuration(SELECTION_ANIMATION_DURATION);
+        animator.setInterpolator(new LinearInterpolator());
 
         animator.addUpdateListener(valueAnimator -> {
-            if (itemWeightAnimator != animator) return;
+            if (selectionAnimator != animator) return;
 
-            float progress = (float) valueAnimator.getAnimatedValue();
+            float fraction = (float) valueAnimator.getAnimatedValue();
+            float weightT = easeInOutCubic(fraction);
+            float indLinear = clamp(fraction / 0.85f, 0f, 1f);
+            float indT = easeOutQuart(indLinear);
+
             float[] currentWeights = new float[count];
             for (int i = 0; i < count; i++) {
                 currentWeights[i] = startWeights[i]
-                        + (endWeights[i] - startWeights[i]) * progress;
+                        + (endWeights[i] - startWeights[i]) * weightT;
             }
             applyItemWeights(currentWeights);
+
+            IndicatorBounds liveTarget =
+                    computeBoundsFromWeights(position, currentWeights, boundsHeight);
+            if (liveTarget != null) {
+                float toCenter = liveTarget.x + liveTarget.width * 0.5f;
+                float toWidth = liveTarget.width;
+
+                float center = fromCenter + (toCenter - fromCenter) * indT;
+                float baseWidth = fromWidth + (toWidth - fromWidth) * indT;
+                float stretch = Math.min(baseWidth * INDICATOR_STRETCH_FACTOR,
+                        travelDistance * 0.10f)
+                        * (float) Math.sin(Math.PI * indLinear);
+
+                int width = Math.max(1, Math.round(baseWidth + stretch));
+                float x = center - width * 0.5f;
+                setIndicatorBounds(x, width, boundsHeight);
+            }
+
+            // Smoothly fade the newly selected title in as the tab expands.
+            if (textVisibility == 1) {
+                float titleAlpha = clamp((weightT - 0.15f) / 0.65f, 0f, 1f);
+                itemTitles.get(position).setAlpha(titleAlpha);
+            }
+
+            // Cross-fade icon/text colors and apply a subtle tactile pop on the active icon.
+            int activeIconTint = lerpColor(iconColor, selectedIconColor, indT);
+            int activeTextTint = lerpColor(textColor, selectedTextColor, indT);
+            itemIcons.get(position).setImageTintList(ColorStateList.valueOf(activeIconTint));
+            itemTitles.get(position).setTextColor(activeTextTint);
+
+            float iconPop = 1f + 0.08f
+                    * (float) Math.sin(Math.PI * clamp(fraction / 0.72f, 0f, 1f));
+            itemIcons.get(position).setScaleX(iconPop);
+            itemIcons.get(position).setScaleY(iconPop);
+
+            if (hasPrevious) {
+                int prevIconTint = lerpColor(selectedIconColor, iconColor, indT);
+                int prevTextTint = lerpColor(selectedTextColor, textColor, indT);
+                itemIcons.get(previousPosition)
+                        .setImageTintList(ColorStateList.valueOf(prevIconTint));
+                itemTitles.get(previousPosition).setTextColor(prevTextTint);
+            }
         });
 
         animator.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
-                if (itemWeightAnimator != animator) return;
+                if (selectionAnimator != animator) return;
+                selectionAnimator = null;
                 applyItemWeights(endWeights);
-                itemWeightAnimator = null;
+                for (int i = 0; i < count; i++) {
+                    updateItemStyle(i, i == selectedPosition);
+                }
                 itemsContainer.post(ShivamBottomNavigation.this::updateIndicatorFromSelectedItem);
             }
 
             @Override
             public void onAnimationCancel(android.animation.Animator animation) {
-                if (itemWeightAnimator == animator) itemWeightAnimator = null;
+                if (selectionAnimator == animator) {
+                    selectionAnimator = null;
+                    for (int i = 0; i < count; i++) {
+                        updateItemStyle(i, i == selectedPosition);
+                    }
+                }
             }
         });
         animator.start();
     }
 
-    private void cancelSelectionAnimations() {
-        ValueAnimator indicator = indicatorAnimator;
-        indicatorAnimator = null;
-        if (indicator != null) indicator.cancel();
+    private IndicatorBounds computeBoundsFromWeights(int targetPos,
+                                                     float[] weights,
+                                                     int height) {
+        int containerWidth = itemsContainer.getWidth();
+        if (containerWidth <= 0 || targetPos < 0 || targetPos >= weights.length) {
+            return null;
+        }
 
-        ValueAnimator weights = itemWeightAnimator;
-        itemWeightAnimator = null;
-        if (weights != null) weights.cancel();
+        float totalWeight = 0f;
+        for (float w : weights) {
+            totalWeight += w;
+        }
+        if (totalWeight <= 0f) return null;
+
+        boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        float weightBefore = 0f;
+        if (rtl) {
+            for (int i = targetPos + 1; i < weights.length; i++) {
+                weightBefore += weights[i];
+            }
+        } else {
+            for (int i = 0; i < targetPos; i++) {
+                weightBefore += weights[i];
+            }
+        }
+
+        float itemLeft = itemsContainer.getLeft()
+                + containerWidth * (weightBefore / totalWeight);
+        float itemWidth = containerWidth * (weights[targetPos] / totalWeight);
+
+        int leftMargin = rtl ? indicatorMarginEnd : indicatorMarginStart;
+        int rightMargin = rtl ? indicatorMarginStart : indicatorMarginEnd;
+
+        int width = Math.round(itemWidth - leftMargin - rightMargin);
+        if (width <= 0 || height <= 0) return null;
+
+        return new IndicatorBounds(itemLeft + leftMargin, width, height);
+    }
+
+    private static float easeInOutCubic(float t) {
+        return t < 0.5f
+                ? 4f * t * t * t
+                : 1f - (float) Math.pow(-2f * t + 2f, 3) * 0.5f;
+    }
+
+    private static float easeOutQuart(float t) {
+        float inv = 1f - t;
+        return 1f - inv * inv * inv * inv;
+    }
+
+    private static int lerpColor(int fromColor, int toColor, float t) {
+        int a = Math.round(Color.alpha(fromColor) + (Color.alpha(toColor) - Color.alpha(fromColor)) * t);
+        int r = Math.round(Color.red(fromColor) + (Color.red(toColor) - Color.red(fromColor)) * t);
+        int g = Math.round(Color.green(fromColor) + (Color.green(toColor) - Color.green(fromColor)) * t);
+        int b = Math.round(Color.blue(fromColor) + (Color.blue(toColor) - Color.blue(fromColor)) * t);
+        return Color.argb(a, r, g, b);
+    }
+
+    private void cancelSelectionAnimations() {
+        ValueAnimator anim = selectionAnimator;
+        selectionAnimator = null;
+        if (anim != null) anim.cancel();
     }
 
     private static final class IndicatorBounds {
@@ -1493,7 +1570,7 @@ public class ShivamBottomNavigation extends FrameLayout {
      */
     private void updateIndicatorFromSelectedItem() {
         if (selectedPosition < 0 || selectedPosition >= itemViews.size()) return;
-        if (indicatorAnimator != null) return;
+        if (selectionAnimator != null) return;
 
         IndicatorBounds bounds = getIndicatorBounds(itemViews.get(selectedPosition));
         if (bounds != null) setIndicatorBounds(bounds.x, bounds.width, bounds.height);
@@ -1808,8 +1885,32 @@ public class ShivamBottomNavigation extends FrameLayout {
         }
     }
 
+    /**
+     * Sets the default Black &amp; White theme mode ({@link #THEME_AUTO},
+     * {@link #THEME_LIGHT}, or {@link #THEME_DARK}) and refreshes uncustomized colors.
+     */
+    public void setThemeMode(int mode) {
+        themeMode = mode;
+        applyDefaultThemeColors(getContext());
+        if (barBackground == null) {
+            updateBarBackground();
+        }
+        if (indicatorBackground == null) {
+            updateIndicatorBackground();
+        }
+        for (int i = 0; i < itemViews.size(); i++) {
+            updateItemStyle(i, i == selectedPosition);
+        }
+    }
+
+    /** Returns the active Black &amp; White theme mode. */
+    public int getThemeMode() {
+        return themeMode;
+    }
+
     public void setBarColor(int color) {
 
+        hasCustomBarColor = true;
         barColor = color;
         barBackground = null;
 
@@ -1818,6 +1919,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
     public void setIndicatorColor(int color) {
 
+        hasCustomIndicatorColor = true;
         indicatorColor = color;
         indicatorBackground = null;
 
@@ -1842,6 +1944,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
     public void setTextColor(int color) {
 
+        hasCustomTextColor = true;
         textColor = color;
 
         for (int i = 0; i < itemTitles.size(); i++) {
@@ -1851,6 +1954,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
     public void setSelectedTextColor(int color) {
 
+        hasCustomSelectedTextColor = true;
         selectedTextColor = color;
 
         for (int i = 0; i < itemTitles.size(); i++) {
@@ -1860,6 +1964,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
     public void setIconColor(int color) {
 
+        hasCustomIconColor = true;
         iconColor = color;
 
         for (int i = 0; i < itemIcons.size(); i++) {
@@ -1869,6 +1974,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
     public void setSelectedIconColor(int color) {
 
+        hasCustomSelectedIconColor = true;
         selectedIconColor = color;
 
         for (int i = 0; i < itemIcons.size(); i++) {
@@ -2000,6 +2106,19 @@ public class ShivamBottomNavigation extends FrameLayout {
     }
 
     @Override
+    protected void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (themeMode == THEME_AUTO) {
+            applyDefaultThemeColors(getContext());
+            if (barBackground == null) updateBarBackground();
+            if (indicatorBackground == null) updateIndicatorBackground();
+            for (int i = 0; i < itemViews.size(); i++) {
+                updateItemStyle(i, i == selectedPosition);
+            }
+        }
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         cancelSelectionAnimations();
@@ -2040,6 +2159,7 @@ public class ShivamBottomNavigation extends FrameLayout {
         private int accentColor = Color.WHITE;
 
         private boolean hasPill = false;
+        private boolean hoverOnly = false;
         private float pillX;
         private float pillY;
         private float pillWidth;
@@ -2177,8 +2297,10 @@ public class ShivamBottomNavigation extends FrameLayout {
         }
 
         void updatePill(float x, float y, float width, float height,
-                        float cornerRadius, float alpha, float velocityNorm) {
+                        float cornerRadius, float alpha,
+                        float velocityNorm, boolean hoverOnly) {
             this.hasPill = true;
+            this.hoverOnly = hoverOnly;
             this.pillX = x;
             this.pillY = y;
             this.pillWidth = width;
@@ -2191,6 +2313,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         void clearPill() {
             this.hasPill = false;
+            this.hoverOnly = false;
             setAlpha(0f);
             invalidate();
         }
@@ -2207,15 +2330,17 @@ public class ShivamBottomNavigation extends FrameLayout {
             canvas.save();
             canvas.translate(pillX, pillY);
 
-            // Soft ambient shadow beneath the floating capsule.
-            shadowRect.set(
-                    -shadowExpand,
-                    shadowOffsetY * 0.45f,
-                    pillWidth + shadowExpand,
-                    pillHeight + shadowOffsetY * 1.45f
-            );
-            float shadowRadius = radius + shadowExpand;
-            canvas.drawRoundRect(shadowRect, shadowRadius, shadowRadius, shadowPaint);
+            if (!hoverOnly) {
+                // Soft ambient shadow beneath the floating capsule during press/drag.
+                shadowRect.set(
+                        -shadowExpand,
+                        shadowOffsetY * 0.45f,
+                        pillWidth + shadowExpand,
+                        pillHeight + shadowOffsetY * 1.45f
+                );
+                float shadowRadius = radius + shadowExpand;
+                canvas.drawRoundRect(shadowRect, shadowRadius, shadowRadius, shadowPaint);
+            }
 
             // Scale vertical shaders to the live pill height with zero allocations.
             verticalMatrix.setScale(1f, pillHeight);
@@ -2235,11 +2360,14 @@ public class ShivamBottomNavigation extends FrameLayout {
             specularGradient.setLocalMatrix(specularMatrix);
             canvas.drawRoundRect(pillRect, radius, radius, specularPaint);
 
-            float halfStroke = strokeWidth * 0.5f;
-            borderRect.set(halfStroke, halfStroke,
-                    pillWidth - halfStroke, pillHeight - halfStroke);
-            float borderRadius = Math.max(0f, radius - halfStroke);
-            canvas.drawRoundRect(borderRect, borderRadius, borderRadius, borderPaint);
+            // Keep hover subtle without a heavy double-indicator outline.
+            if (!hoverOnly) {
+                float halfStroke = strokeWidth * 0.5f;
+                borderRect.set(halfStroke, halfStroke,
+                        pillWidth - halfStroke, pillHeight - halfStroke);
+                float borderRadius = Math.max(0f, radius - halfStroke);
+                canvas.drawRoundRect(borderRect, borderRadius, borderRadius, borderPaint);
+            }
 
             float innerInset = strokeWidth * 1.35f;
             if (pillWidth > innerInset * 2f + 2f && pillHeight > innerInset * 2f + 2f) {

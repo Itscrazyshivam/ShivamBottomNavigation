@@ -5,6 +5,12 @@
 
         <attr name="cbnMenu" format="reference"/>
 
+        <attr name="cbnTheme">
+            <enum name="auto" value="0"/>
+            <enum name="light" value="1"/>
+            <enum name="dark" value="2"/>
+        </attr>
+
         <attr name="cbnIconSize" format="dimension"/>
         <attr name="cbnIconColor" format="color"/>
         <attr name="cbnSelectedIconColor" format="color"/>

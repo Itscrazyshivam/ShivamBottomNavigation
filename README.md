@@ -23,7 +23,8 @@ Create a polished navigation experience with an expanding selected item, a slidi
 
 ## Features
 
-- **Animated selection:** the indicator slides to the destination before the selected item expands.
+- **Animated selection:** choreographed liquid indicator slide with stretch, smooth item expansion, active icon pop, and color/label cross-fades.
+- **Black & White default theme:** adaptive monochrome defaults for Light and Dark modes (`cbnTheme`: `auto`, `light`, `dark`).
 - **Expandable items:** selected and unselected items use different layout weights.
 - **Custom indicator:** configure its color, shape, background, margins and padding.
 - **XML menu support:** define navigation destinations with a standard Android menu resource.
@@ -179,6 +180,9 @@ boolean liquidGlassEnabled = bottomNavigation.isLiquidGlassEffectEnabled();
 ### Runtime styling and item state
 
 ```java
+// Switch default Black & White theme mode (THEME_AUTO, THEME_LIGHT, THEME_DARK)
+bottomNavigation.setThemeMode(ShivamBottomNavigation.THEME_AUTO);
+
 bottomNavigation.setBarRadius(32f);
 bottomNavigation.setIndicatorRadius(100f);
 bottomNavigation.setIndicatorAlpha(0.5f);
@@ -199,6 +203,7 @@ boolean favoritesEnabled = bottomNavigation.isItemEnabled(R.id.nav_favorites);
 | Attribute | Description |
 |---|---|
 | `cbnMenu` | Menu resource used to create navigation items |
+| `cbnTheme` | Default Black &amp; White theme mode: `auto` (system Light/Dark), `light`, or `dark` |
 | `cbnAnimationEnabled` | Enables or disables selection animations |
 | `cbnLiquidGlassEffect` | Enables translucent mouse/stylus hover, touch-press feedback, and finger-drag indicator preview; defaults to `true` and can be disabled with `false` |
 | `cbnIconSize` | Navigation icon size |
