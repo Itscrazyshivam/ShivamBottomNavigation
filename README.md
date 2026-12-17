@@ -55,7 +55,7 @@ The version badge at the top of this README is linked to JitPack and reflects th
 
 ```groovy
 dependencies {
-    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.8'
+    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.9'
 }
 ```
 
@@ -278,6 +278,7 @@ build/outputs/aar/
 - **1.0.6** — Physics-driven floating Liquid Glass capsule, adaptive Black & White default theme (`cbnTheme`), and runtime styling setters.
 - **1.0.7** — Eliminated duplicate indicators on hover/drag with unified single-pill handoff, added bar background stroke width/color (`cbnBarStrokeWidth`, `cbnBarStrokeColor`), and added liquid spring selection animations for both user interactions and programmatic selection.
 - **1.0.8** — Unified the resting indicator and hover capsule into a single Liquid Glass indicator (`LiquidGlassView`), removed per-frame indicator layout churn, and added an asymmetric leading/trailing-edge liquid droplet slide animation when selecting items.
+- **1.0.9** — Fixed the dark second-shape artifact and double border outline behind `LiquidGlassView` on light bars by removing the unblurred shadow rect and inner ring, leaving a single crisp frosted Liquid Glass pill.
 
 Check the [JitPack page](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation) for published versions and build status.
 

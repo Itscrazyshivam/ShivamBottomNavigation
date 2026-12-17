@@ -2321,27 +2321,20 @@ public class ShivamBottomNavigation extends FrameLayout {
      */
     private static final class LiquidGlassView extends View {
 
-        private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint specularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint innerRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         private final RectF pillRect = new RectF();
-        private final RectF shadowRect = new RectF();
         private final RectF borderRect = new RectF();
-        private final RectF innerRect = new RectF();
 
         private final Matrix verticalMatrix = new Matrix();
         private final Matrix specularMatrix = new Matrix();
 
         private final float strokeWidth;
-        private final float shadowExpand;
-        private final float shadowOffsetY;
 
         private LinearGradient bodyGradient;
         private LinearGradient borderGradient;
-        private LinearGradient innerRimGradient;
         private RadialGradient specularGradient;
 
         private boolean shadersInitialized = false;
@@ -2349,7 +2342,6 @@ public class ShivamBottomNavigation extends FrameLayout {
         private int accentColor = Color.WHITE;
 
         private boolean hasPill = false;
-        private boolean hoverOnly = false;
         private float pillX;
         private float pillY;
         private float pillWidth;
@@ -2360,17 +2352,12 @@ public class ShivamBottomNavigation extends FrameLayout {
         LiquidGlassView(Context context) {
             super(context);
             setWillNotDraw(false);
-            strokeWidth = dpF(1f);
-            shadowExpand = dpF(1.5f);
-            shadowOffsetY = dpF(2f);
+            strokeWidth = dpF(0.85f);
 
-            shadowPaint.setStyle(Paint.Style.FILL);
             fillPaint.setStyle(Paint.Style.FILL);
             specularPaint.setStyle(Paint.Style.FILL);
             borderPaint.setStyle(Paint.Style.STROKE);
             borderPaint.setStrokeWidth(strokeWidth);
-            innerRimPaint.setStyle(Paint.Style.STROKE);
-            innerRimPaint.setStrokeWidth(strokeWidth * 0.85f);
         }
 
         void setStyle(boolean lightSurface, int accentColor) {
@@ -2388,14 +2375,9 @@ public class ShivamBottomNavigation extends FrameLayout {
             int tintB = Color.blue(accentColor);
 
             if (lightSurface) {
-                shadowPaint.setColor(Color.argb(26, 15, 23, 42));
-
-                int topBody = Color.argb(145,
-                        (255 * 4 + tintR) / 5,
-                        (255 * 4 + tintG) / 5,
-                        (255 * 4 + tintB) / 5);
-                int midBody = Color.argb(46, tintR, tintG, tintB);
-                int bottomBody = Color.argb(56, tintR, tintG, tintB);
+                int topBody = Color.argb(30, tintR, tintG, tintB);
+                int midBody = Color.argb(44, tintR, tintG, tintB);
+                int bottomBody = Color.argb(54, tintR, tintG, tintB);
                 bodyGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] { topBody, midBody, bottomBody },
@@ -2406,18 +2388,8 @@ public class ShivamBottomNavigation extends FrameLayout {
                 borderGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] {
-                                Color.argb(26, 15, 23, 42),
-                                Color.argb(42, 15, 23, 42)
-                        },
-                        new float[] { 0f, 1f },
-                        Shader.TileMode.CLAMP
-                );
-
-                innerRimGradient = new LinearGradient(
-                        0f, 0f, 0f, 1f,
-                        new int[] {
-                                Color.argb(210, 255, 255, 255),
-                                Color.argb(64, 255, 255, 255)
+                                Color.argb(145, 255, 255, 255),
+                                Color.argb(24, 15, 23, 42)
                         },
                         new float[] { 0f, 1f },
                         Shader.TileMode.CLAMP
@@ -2426,22 +2398,20 @@ public class ShivamBottomNavigation extends FrameLayout {
                 specularGradient = new RadialGradient(
                         0f, 0f, 1f,
                         new int[] {
-                                Color.argb(145, 255, 255, 255),
-                                Color.argb(56, 255, 255, 255),
+                                Color.argb(135, 255, 255, 255),
+                                Color.argb(48, 255, 255, 255),
                                 Color.TRANSPARENT
                         },
                         new float[] { 0f, 0.55f, 1f },
                         Shader.TileMode.CLAMP
                 );
             } else {
-                shadowPaint.setColor(Color.argb(54, 0, 0, 0));
-
                 int topBody = Color.argb(66, 255, 255, 255);
                 int midBody = Color.argb(46,
                         (255 * 2 + tintR) / 3,
                         (255 * 2 + tintG) / 3,
                         (255 * 2 + tintB) / 3);
-                int bottomBody = Color.argb(26, 255, 255, 255);
+                int bottomBody = Color.argb(28, 255, 255, 255);
                 bodyGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] { topBody, midBody, bottomBody },
@@ -2452,21 +2422,11 @@ public class ShivamBottomNavigation extends FrameLayout {
                 borderGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] {
-                                Color.argb(140, 255, 255, 255),
-                                Color.argb(46, 255, 255, 255),
-                                Color.argb(88, 255, 255, 255)
+                                Color.argb(128, 255, 255, 255),
+                                Color.argb(42, 255, 255, 255),
+                                Color.argb(76, 255, 255, 255)
                         },
                         new float[] { 0f, 0.5f, 1f },
-                        Shader.TileMode.CLAMP
-                );
-
-                innerRimGradient = new LinearGradient(
-                        0f, 0f, 0f, 1f,
-                        new int[] {
-                                Color.argb(72, 255, 255, 255),
-                                Color.argb(0, 255, 255, 255)
-                        },
-                        new float[] { 0f, 1f },
                         Shader.TileMode.CLAMP
                 );
 
@@ -2484,7 +2444,6 @@ public class ShivamBottomNavigation extends FrameLayout {
 
             fillPaint.setShader(bodyGradient);
             borderPaint.setShader(borderGradient);
-            innerRimPaint.setShader(innerRimGradient);
             specularPaint.setShader(specularGradient);
             invalidate();
         }
@@ -2493,7 +2452,6 @@ public class ShivamBottomNavigation extends FrameLayout {
                         float cornerRadius, float alpha,
                         float velocityNorm, boolean hoverOnly) {
             this.hasPill = true;
-            this.hoverOnly = hoverOnly;
             this.pillX = x;
             this.pillY = y;
             this.pillWidth = width;
@@ -2506,7 +2464,6 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         void clearPill() {
             this.hasPill = false;
-            this.hoverOnly = false;
             setAlpha(0f);
             invalidate();
         }
@@ -2523,23 +2480,10 @@ public class ShivamBottomNavigation extends FrameLayout {
             canvas.save();
             canvas.translate(pillX, pillY);
 
-            if (!hoverOnly) {
-                // Soft ambient shadow beneath the floating capsule during press/drag.
-                shadowRect.set(
-                        -shadowExpand,
-                        shadowOffsetY * 0.45f,
-                        pillWidth + shadowExpand,
-                        pillHeight + shadowOffsetY * 1.45f
-                );
-                float shadowRadius = radius + shadowExpand;
-                canvas.drawRoundRect(shadowRect, shadowRadius, shadowRadius, shadowPaint);
-            }
-
             // Scale vertical shaders to the live pill height with zero allocations.
             verticalMatrix.setScale(1f, pillHeight);
             bodyGradient.setLocalMatrix(verticalMatrix);
             borderGradient.setLocalMatrix(verticalMatrix);
-            innerRimGradient.setLocalMatrix(verticalMatrix);
 
             pillRect.set(0f, 0f, pillWidth, pillHeight);
             canvas.drawRoundRect(pillRect, radius, radius, fillPaint);
@@ -2553,22 +2497,11 @@ public class ShivamBottomNavigation extends FrameLayout {
             specularGradient.setLocalMatrix(specularMatrix);
             canvas.drawRoundRect(pillRect, radius, radius, specularPaint);
 
-            // Keep hover subtle without a heavy double-indicator outline.
-            if (!hoverOnly) {
-                float halfStroke = strokeWidth * 0.5f;
-                borderRect.set(halfStroke, halfStroke,
-                        pillWidth - halfStroke, pillHeight - halfStroke);
-                float borderRadius = Math.max(0f, radius - halfStroke);
-                canvas.drawRoundRect(borderRect, borderRadius, borderRadius, borderPaint);
-            }
-
-            float innerInset = strokeWidth * 1.35f;
-            if (pillWidth > innerInset * 2f + 2f && pillHeight > innerInset * 2f + 2f) {
-                innerRect.set(innerInset, innerInset,
-                        pillWidth - innerInset, pillHeight - innerInset);
-                float innerRadius = Math.max(0f, radius - innerInset);
-                canvas.drawRoundRect(innerRect, innerRadius, innerRadius, innerRimPaint);
-            }
+            float halfStroke = strokeWidth * 0.5f;
+            borderRect.set(halfStroke, halfStroke,
+                    pillWidth - halfStroke, pillHeight - halfStroke);
+            float borderRadius = Math.max(0f, radius - halfStroke);
+            canvas.drawRoundRect(borderRect, borderRadius, borderRadius, borderPaint);
 
             canvas.restore();
         }
