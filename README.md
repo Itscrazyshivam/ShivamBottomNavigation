@@ -30,7 +30,7 @@ Create a polished navigation experience with an expanding selected item, a slidi
 - **Runtime styling:** customize icon size, icon tint, text visibility, typography and colors.
 - **Custom backgrounds:** provide drawable backgrounds for the bar and indicator.
 - **RTL-aware layout:** supports right-to-left layout direction.
-- **Liquid Glass interaction:** subtle translucent hover highlight for mouse/stylus, animated touch feedback, and drag-to-preview support that moves the glass highlight and indicator under your finger.
+- **Liquid Glass interaction:** physics-driven floating glass capsule that glides smoothly from item to item on hover or finger drag, adapts to light and dark bars, lifts nearby items, and previews the indicator under your finger.
 - **Animation control:** enable or disable selection animations.
 - **Selection state restoration:** restores the selected menu item after view recreation.
 
@@ -169,9 +169,25 @@ int selectedPosition = bottomNavigation.getSelectedItemPosition();
 ```java
 // Enable or disable selection animations
 bottomNavigation.setAnimationEnabled(true);
+boolean animationsEnabled = bottomNavigation.isAnimationEnabled();
 
 // Enable or disable Liquid Glass hover and touch feedback
 bottomNavigation.setLiquidGlassEffectEnabled(true);
+boolean liquidGlassEnabled = bottomNavigation.isLiquidGlassEffectEnabled();
+```
+
+### Runtime styling and item state
+
+```java
+bottomNavigation.setBarRadius(32f);
+bottomNavigation.setIndicatorRadius(100f);
+bottomNavigation.setIndicatorAlpha(0.5f);
+bottomNavigation.setIndicatorMargins(4, 4, 4, 4);
+bottomNavigation.setTextSize(12f);
+
+// Enable or disable an item at runtime
+bottomNavigation.setItemEnabled(R.id.nav_favorites, false);
+boolean favoritesEnabled = bottomNavigation.isItemEnabled(R.id.nav_favorites);
 ```
 
 ### Menu note
