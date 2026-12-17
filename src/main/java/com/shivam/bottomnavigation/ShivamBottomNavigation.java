@@ -2375,9 +2375,19 @@ public class ShivamBottomNavigation extends FrameLayout {
             int tintB = Color.blue(accentColor);
 
             if (lightSurface) {
-                int topBody = Color.argb(30, tintR, tintG, tintB);
-                int midBody = Color.argb(44, tintR, tintG, tintB);
-                int bottomBody = Color.argb(54, tintR, tintG, tintB);
+                int r = tintR;
+                int g = tintG;
+                int b = tintB;
+                // Ensure even light custom indicator colors retain a subtle dark frost on white bars.
+                if (isColorLight(accentColor)) {
+                    r = (tintR * 2 + 15) / 3;
+                    g = (tintG * 2 + 23) / 3;
+                    b = (tintB * 2 + 42) / 3;
+                }
+
+                int topBody = Color.argb(44, r, g, b);
+                int midBody = Color.argb(60, r, g, b);
+                int bottomBody = Color.argb(72, r, g, b);
                 bodyGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] { topBody, midBody, bottomBody },
@@ -2388,18 +2398,19 @@ public class ShivamBottomNavigation extends FrameLayout {
                 borderGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] {
-                                Color.argb(145, 255, 255, 255),
-                                Color.argb(24, 15, 23, 42)
+                                Color.argb(22, 15, 23, 42),
+                                Color.argb(30, 15, 23, 42),
+                                Color.argb(44, 15, 23, 42)
                         },
-                        new float[] { 0f, 1f },
+                        new float[] { 0f, 0.5f, 1f },
                         Shader.TileMode.CLAMP
                 );
 
                 specularGradient = new RadialGradient(
                         0f, 0f, 1f,
                         new int[] {
-                                Color.argb(135, 255, 255, 255),
-                                Color.argb(48, 255, 255, 255),
+                                Color.argb(95, 255, 255, 255),
+                                Color.argb(32, 255, 255, 255),
                                 Color.TRANSPARENT
                         },
                         new float[] { 0f, 0.55f, 1f },
