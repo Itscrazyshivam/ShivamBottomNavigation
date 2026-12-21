@@ -87,6 +87,7 @@ public class ShivamBottomNavigation extends FrameLayout {
     private int textVisibility = 1;
 
     private int barColor;
+    private float barAlpha = 1f;
     private float barRadius;
     private int barStrokeWidth;
     private int barStrokeColor;
@@ -317,6 +318,11 @@ public class ShivamBottomNavigation extends FrameLayout {
                     barColor
             );
         }
+
+        barAlpha = clamp(a.getFloat(
+                R.styleable.CustomBottomNavigation_cbnBarAlpha,
+                1f
+        ), 0f, 1f);
 
         barRadius = a.getDimension(
                 R.styleable.CustomBottomNavigation_cbnBarRadius,
@@ -1752,6 +1758,9 @@ public class ShivamBottomNavigation extends FrameLayout {
             if (barStrokeWidth > 0 && drawable instanceof GradientDrawable) {
                 ((GradientDrawable) drawable).setStroke(barStrokeWidth, barStrokeColor);
             }
+            if (barAlpha < 1f) {
+                drawable.setAlpha(Math.round(255f * barAlpha));
+            }
 
             setBackground(drawable);
 
@@ -1759,7 +1768,7 @@ public class ShivamBottomNavigation extends FrameLayout {
 
             GradientDrawable drawable = new GradientDrawable();
 
-            drawable.setColor(barColor);
+            drawable.setColor(applyAlphaMultiplier(barColor, barAlpha));
             drawable.setCornerRadius(barRadius);
             if (barStrokeWidth > 0) {
                 drawable.setStroke(barStrokeWidth, barStrokeColor);
@@ -1828,7 +1837,7 @@ public class ShivamBottomNavigation extends FrameLayout {
     private boolean isBarSurfaceLight() {
         if (barBackground instanceof ColorDrawable) {
             int bgColor = ((ColorDrawable) barBackground).getColor();
-            if (Color.alpha(bgColor) >= 128) {
+            if (Math.round(Color.alpha(bgColor) * barAlpha) >= 128) {
                 return isColorLight(bgColor);
             }
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
@@ -1836,12 +1845,12 @@ public class ShivamBottomNavigation extends FrameLayout {
             ColorStateList bgState = ((GradientDrawable) barBackground).getColor();
             if (bgState != null) {
                 int bgColor = bgState.getColorForState(getDrawableState(), bgState.getDefaultColor());
-                if (Color.alpha(bgColor) >= 128) {
+                if (Math.round(Color.alpha(bgColor) * barAlpha) >= 128) {
                     return isColorLight(bgColor);
                 }
             }
         }
-        if (barBackground == null && Color.alpha(barColor) >= 128) {
+        if (barBackground == null && Math.round(Color.alpha(barColor) * barAlpha) >= 128) {
             return isColorLight(barColor);
         }
         if (themeMode == THEME_LIGHT) return true;
@@ -1850,6 +1859,11 @@ public class ShivamBottomNavigation extends FrameLayout {
             return !isColorLight(selectedIconColor);
         }
         return !isDarkThemeActive(getContext());
+    }
+
+    private static int applyAlphaMultiplier(int color, float alphaFactor) {
+        int newAlpha = Math.round(Color.alpha(color) * clamp(alphaFactor, 0f, 1f));
+        return Color.argb(newAlpha, Color.red(color), Color.green(color), Color.blue(color));
     }
 
     private static boolean isColorLight(int color) {
@@ -1975,6 +1989,17 @@ public class ShivamBottomNavigation extends FrameLayout {
     public void setIndicatorAlpha(float alpha) {
         indicatorAlpha = clamp(alpha, 0f, 1f);
         updateIndicatorFromSelectedItem();
+    }
+
+    /** Sets the navigation bar background opacity in the range {@code [0.0, 1.0]}. */
+    public void setBarAlpha(float alpha) {
+        barAlpha = clamp(alpha, 0f, 1f);
+        updateBarBackground();
+    }
+
+    /** Returns the navigation bar background opacity in {@code [0.0, 1.0]}. */
+    public float getBarAlpha() {
+        return barAlpha;
     }
 
     /** Sets the navigation bar corner radius in dp. */

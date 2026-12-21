@@ -55,7 +55,7 @@ The version badge at the top of this README is linked to JitPack and reflects th
 
 ```groovy
 dependencies {
-    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.12'
+    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.13'
 }
 ```
 
@@ -181,7 +181,9 @@ boolean liquidGlassEnabled = bottomNavigation.isLiquidGlassEffectEnabled();
 bottomNavigation.setThemeMode(ShivamBottomNavigation.THEME_AUTO);
 int themeMode = bottomNavigation.getThemeMode();
 
-// Bar corner radius and border stroke
+// Bar background opacity, corner radius, and border stroke
+bottomNavigation.setBarAlpha(0.85f);
+float barAlpha = bottomNavigation.getBarAlpha();
 bottomNavigation.setBarRadius(32f);
 bottomNavigation.setBarStrokeWidth(1f);
 bottomNavigation.setBarStrokeColor(Color.parseColor("#22000000"));
@@ -218,6 +220,7 @@ boolean favoritesEnabled = bottomNavigation.isItemEnabled(R.id.nav_favorites);
 | `cbnSelectedTextColor` | Selected title color |
 | `cbnTextVisibility` | Title visibility: `none`, `selected`, or `all` |
 | `cbnBarColor` | Navigation bar color |
+| `cbnBarAlpha` | Navigation bar background opacity from `0.0` (transparent) to `1.0` (opaque); defaults to `1.0` when omitted |
 | `cbnBarRadius` | Navigation bar corner radius |
 | `cbnBarStrokeWidth` | Navigation bar border stroke width |
 | `cbnBarStrokeColor` | Navigation bar border stroke color |
@@ -282,6 +285,7 @@ build/outputs/aar/
 - **1.0.10** — Added subtle dark frosted contrast and balanced specular rim tuning on light/white bars in day mode for clearer indicator visibility.
 - **1.0.11** — Upgraded the day-mode indicator to a crisp dark smoked-glass effect with stronger contrast rim, non-washout specular highlight, and custom `GradientDrawable` bar surface detection.
 - **1.0.12** — Fixed day-mode light-surface detection when `cbnBarColor="@android:color/transparent"` is used inside a light container (such as `MaterialCardView`), so the dark smoked-glass indicator renders properly in day mode.
+- **1.0.13** — Added configurable navigation bar background opacity (`cbnBarAlpha` XML attribute and `setBarAlpha`/`getBarAlpha` Java API) without affecting icon, label, or indicator clarity.
 
 Check the [JitPack page](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation) for published versions and build status.
 

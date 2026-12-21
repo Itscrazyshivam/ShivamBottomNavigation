@@ -26,6 +26,7 @@
         </attr>
 
         <attr name="cbnBarColor" format="color"/>
+        <attr name="cbnBarAlpha" format="float"/>
         <attr name="cbnBarRadius" format="dimension"/>
         <attr name="cbnBarStrokeWidth" format="dimension"/>
         <attr name="cbnBarStrokeColor" format="color"/>
