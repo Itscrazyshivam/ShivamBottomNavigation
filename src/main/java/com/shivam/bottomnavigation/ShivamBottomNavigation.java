@@ -1841,10 +1841,15 @@ public class ShivamBottomNavigation extends FrameLayout {
                 }
             }
         }
-        if (barBackground != null) {
-            return !isDarkThemeActive(getContext());
+        if (barBackground == null && Color.alpha(barColor) >= 128) {
+            return isColorLight(barColor);
         }
-        return isColorLight(barColor);
+        if (themeMode == THEME_LIGHT) return true;
+        if (themeMode == THEME_DARK) return false;
+        if (hasCustomSelectedIconColor && Color.alpha(selectedIconColor) >= 128) {
+            return !isColorLight(selectedIconColor);
+        }
+        return !isDarkThemeActive(getContext());
     }
 
     private static boolean isColorLight(int color) {
@@ -2183,6 +2188,7 @@ public class ShivamBottomNavigation extends FrameLayout {
         for (int i = 0; i < itemIcons.size(); i++) {
             updateItemStyle(i, i == selectedPosition);
         }
+        updateLiquidGlassStyle();
     }
 
     @Override

@@ -55,7 +55,7 @@ The version badge at the top of this README is linked to JitPack and reflects th
 
 ```groovy
 dependencies {
-    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.11'
+    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.12'
 }
 ```
 
@@ -281,6 +281,7 @@ build/outputs/aar/
 - **1.0.9** — Fixed the dark second-shape artifact and double border outline behind `LiquidGlassView` on light bars by removing the unblurred shadow rect and inner ring, leaving a single crisp frosted Liquid Glass pill.
 - **1.0.10** — Added subtle dark frosted contrast and balanced specular rim tuning on light/white bars in day mode for clearer indicator visibility.
 - **1.0.11** — Upgraded the day-mode indicator to a crisp dark smoked-glass effect with stronger contrast rim, non-washout specular highlight, and custom `GradientDrawable` bar surface detection.
+- **1.0.12** — Fixed day-mode light-surface detection when `cbnBarColor="@android:color/transparent"` is used inside a light container (such as `MaterialCardView`), so the dark smoked-glass indicator renders properly in day mode.
 
 Check the [JitPack page](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation) for published versions and build status.
 
