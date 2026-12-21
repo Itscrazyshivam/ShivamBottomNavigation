@@ -17,6 +17,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.AttributeSet;
@@ -1830,6 +1831,18 @@ public class ShivamBottomNavigation extends FrameLayout {
             if (Color.alpha(bgColor) >= 128) {
                 return isColorLight(bgColor);
             }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+                && barBackground instanceof GradientDrawable) {
+            ColorStateList bgState = ((GradientDrawable) barBackground).getColor();
+            if (bgState != null) {
+                int bgColor = bgState.getColorForState(getDrawableState(), bgState.getDefaultColor());
+                if (Color.alpha(bgColor) >= 128) {
+                    return isColorLight(bgColor);
+                }
+            }
+        }
+        if (barBackground != null) {
+            return !isDarkThemeActive(getContext());
         }
         return isColorLight(barColor);
     }
@@ -2352,7 +2365,7 @@ public class ShivamBottomNavigation extends FrameLayout {
         LiquidGlassView(Context context) {
             super(context);
             setWillNotDraw(false);
-            strokeWidth = dpF(0.85f);
+            strokeWidth = dpF(1f);
 
             fillPaint.setStyle(Paint.Style.FILL);
             specularPaint.setStyle(Paint.Style.FILL);
@@ -2378,29 +2391,29 @@ public class ShivamBottomNavigation extends FrameLayout {
                 int r = tintR;
                 int g = tintG;
                 int b = tintB;
-                // Ensure even light custom indicator colors retain a subtle dark frost on white bars.
+                // Blend bright custom indicator colors toward deep smoked slate for a dark glassy pill on light bars.
                 if (isColorLight(accentColor)) {
-                    r = (tintR * 2 + 15) / 3;
-                    g = (tintG * 2 + 23) / 3;
-                    b = (tintB * 2 + 42) / 3;
+                    r = (tintR + 15 * 2) / 3;
+                    g = (tintG + 23 * 2) / 3;
+                    b = (tintB + 42 * 2) / 3;
                 }
 
-                int topBody = Color.argb(44, r, g, b);
-                int midBody = Color.argb(60, r, g, b);
-                int bottomBody = Color.argb(72, r, g, b);
+                int topBody = Color.argb(72, r, g, b);
+                int midBody = Color.argb(98, r, g, b);
+                int bottomBody = Color.argb(122, r, g, b);
                 bodyGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] { topBody, midBody, bottomBody },
-                        new float[] { 0f, 0.55f, 1f },
+                        new float[] { 0f, 0.52f, 1f },
                         Shader.TileMode.CLAMP
                 );
 
                 borderGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] {
-                                Color.argb(22, 15, 23, 42),
-                                Color.argb(30, 15, 23, 42),
-                                Color.argb(44, 15, 23, 42)
+                                Color.argb(85, 15, 23, 42),
+                                Color.argb(60, 15, 23, 42),
+                                Color.argb(130, 15, 23, 42)
                         },
                         new float[] { 0f, 0.5f, 1f },
                         Shader.TileMode.CLAMP
@@ -2409,8 +2422,8 @@ public class ShivamBottomNavigation extends FrameLayout {
                 specularGradient = new RadialGradient(
                         0f, 0f, 1f,
                         new int[] {
-                                Color.argb(95, 255, 255, 255),
-                                Color.argb(32, 255, 255, 255),
+                                Color.argb(64, 255, 255, 255),
+                                Color.argb(18, 255, 255, 255),
                                 Color.TRANSPARENT
                         },
                         new float[] { 0f, 0.55f, 1f },
