@@ -23,8 +23,8 @@ Create a fluid navigation bar featuring spring-physics Liquid Glass hover and dr
 
 ## Features
 
-- **Liquid spring selection:** underdamped spring slide with velocity-coupled stretch/squash, liquid glass sheen pulse, elastic item expansion, icon pop, and smooth color/label cross-fades—triggered on both user interaction and programmatic selection.
-- **Single-pill Liquid Glass hover & drag:** physics-driven floating glass capsule that glides smoothly from item to item on mouse/stylus hover or finger drag with zero duplicate indicators, returning seamlessly on exit.
+- **Liquid spring selection & re-tap pulse:** distance-adaptive leading/trailing-edge droplet morph with arrival jelly cushion, diagonal caustic shimmer sweep, internal refraction ripple, directional icon momentum pop, rising/scaling label reveal, and a tactile jelly bounce when tapping the active item.
+- **Single-pill Liquid Glass hover & drag:** physics-driven floating glass capsule with curved dome sheen, motion-reactive rim refraction, magnetic item wake (lift + horizontal micro-pull), edge rubber-banding, and seamless return to rest.
 - **Black & White default theme:** adaptive monochrome defaults for Light and Dark modes (`cbnTheme`: `auto`, `light`, `dark`) with automatic contrast-aware glass highlights.
 - **Bar border stroke:** configure navigation bar outline width and color in XML (`cbnBarStrokeWidth`, `cbnBarStrokeColor`) or Java.
 - **Expandable items:** selected and unselected items animate smoothly between layout weights.
@@ -55,7 +55,7 @@ The version badge at the top of this README is linked to JitPack and reflects th
 
 ```groovy
 dependencies {
-    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:1.0.13'
+    implementation 'com.github.Itscrazyshivam:ShivamBottomNavigation:2.0'
 }
 ```
 
@@ -286,6 +286,7 @@ build/outputs/aar/
 - **1.0.11** — Upgraded the day-mode indicator to a crisp dark smoked-glass effect with stronger contrast rim, non-washout specular highlight, and custom `GradientDrawable` bar surface detection.
 - **1.0.12** — Fixed day-mode light-surface detection when `cbnBarColor="@android:color/transparent"` is used inside a light container (such as `MaterialCardView`), so the dark smoked-glass indicator renders properly in day mode.
 - **1.0.13** — Added configurable navigation bar background opacity (`cbnBarAlpha` XML attribute and `setBarAlpha`/`getBarAlpha` Java API) without affecting icon, label, or indicator clarity.
+- **2.0** — Major Liquid Glass overhaul: balanced translucent day-mode glass tuning, curved dome sheen, diagonal caustic shimmer sweep, arrival jelly cushion & internal refraction ripple, active-tab re-tap jelly pulse, directional icon momentum & rising/scaling label choreography, magnetic fluid item wake, edge rubber-banding, and mid-flight drag interruption fix.
 
 Check the [JitPack page](https://jitpack.io/#Itscrazyshivam/ShivamBottomNavigation) for published versions and build status.
 

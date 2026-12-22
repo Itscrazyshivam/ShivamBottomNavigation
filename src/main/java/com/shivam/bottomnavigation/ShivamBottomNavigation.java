@@ -55,8 +55,8 @@ public class ShivamBottomNavigation extends FrameLayout {
     /** Dark Black & White default theme (black bar, white accents). */
     public static final int THEME_DARK = 2;
 
-    private static final long SELECTION_ANIMATION_DURATION = 420L;
-    private static final float INDICATOR_STRETCH_FACTOR = 0.22f;
+    private static final long SELECTION_ANIMATION_BASE_DURATION = 370L;
+    private static final long RESELECT_ANIMATION_DURATION = 340L;
 
     private FrameLayout container;
     private LinearLayout itemsContainer;
@@ -133,13 +133,15 @@ public class ShivamBottomNavigation extends FrameLayout {
     private static final int EDGE_ITEM_PADDING_DP = 14;
 
     private static final float GLASS_POSITION_OMEGA = 24f;
-    private static final float GLASS_POSITION_ZETA = 0.86f;
+    private static final float GLASS_POSITION_ZETA = 0.84f;
     private static final float GLASS_WIDTH_OMEGA = 22f;
-    private static final float GLASS_WIDTH_ZETA = 0.98f;
-    private static final float GLASS_MAX_STRETCH = 0.16f;
-    private static final float GLASS_MAX_SQUASH_Y = 0.05f;
-    private static final float GLASS_MAX_ITEM_SCALE = 0.045f;
-    private static final float GLASS_MAX_ITEM_LIFT_DP = 1.5f;
+    private static final float GLASS_WIDTH_ZETA = 0.96f;
+    private static final float GLASS_MAX_STRETCH = 0.22f;
+    private static final float GLASS_MAX_SQUASH_Y = 0.07f;
+    private static final float GLASS_MAX_ITEM_SCALE = 0.055f;
+    private static final float GLASS_MAX_ITEM_LIFT_DP = 2.0f;
+    private static final float GLASS_MAX_ITEM_PULL_DP = 1.8f;
+    private static final float GLASS_MAX_EDGE_PULL_DP = 2.5f;
     private static final float GLASS_VELOCITY_REF_DP = 450f;
     private static final float GLASS_VERTICAL_DRAG_SLOP_DP = 48f;
 
@@ -170,6 +172,8 @@ public class ShivamBottomNavigation extends FrameLayout {
     private float glassTargetInteractionStrength = 0f;
     private float glassCurrentScale = 1.0f;
     private float glassTargetScale = 1.0f;
+    private float glassEdgeOffsetCurrentX = 0f;
+    private float glassEdgeOffsetTargetX = 0f;
 
     private final Choreographer.FrameCallback glassFrameCallback =
             this::onGlassAnimationFrame;
@@ -631,7 +635,10 @@ public class ShivamBottomNavigation extends FrameLayout {
 
         item.setOnClickListener(v -> {
             if (!isPositionEnabled(position)) return;
-            if (selectedPosition == position) return;
+            if (selectedPosition == position) {
+                animateReselectPulse(position);
+                return;
+            }
 
             selectItem(position, true, true);
         });
@@ -871,8 +878,7 @@ public class ShivamBottomNavigation extends FrameLayout {
     }
 
     private void activateIndicatorPreview() {
-        if (!indicatorInitialized || indicator == null
-                || indicator.getVisibility() != View.VISIBLE) {
+        if (!indicatorInitialized) {
             return;
         }
 
@@ -925,17 +931,24 @@ public class ShivamBottomNavigation extends FrameLayout {
         float maxX = lastCenter + last.width * 0.15f;
         float x = clamp(containerX, minX, maxX);
 
+        float maxEdgePull = dp(GLASS_MAX_EDGE_PULL_DP);
         if (count == 1 || x <= firstCenter) {
-            glassTargetCenterX = firstCenter + (x - firstCenter) * 0.28f;
+            float overshoot = (x - firstCenter) / Math.max(1f, first.width * 0.15f);
+            glassEdgeOffsetTargetX = clamp(overshoot, -1f, 0f) * maxEdgePull;
+            glassTargetCenterX = firstCenter + (x - firstCenter) * 0.30f;
             glassTargetWidth = first.width;
             return;
         }
 
         if (x >= lastCenter) {
-            glassTargetCenterX = lastCenter + (x - lastCenter) * 0.28f;
+            float overshoot = (x - lastCenter) / Math.max(1f, last.width * 0.15f);
+            glassEdgeOffsetTargetX = clamp(overshoot, 0f, 1f) * maxEdgePull;
+            glassTargetCenterX = lastCenter + (x - lastCenter) * 0.30f;
             glassTargetWidth = last.width;
             return;
         }
+
+        glassEdgeOffsetTargetX = 0f;
 
         for (int i = 0; i < count - 1; i++) {
             IndicatorBounds left = sortedBounds.get(i);
@@ -1016,8 +1029,11 @@ public class ShivamBottomNavigation extends FrameLayout {
                 && (hoverActive || (touchActive && !touchOutOfVerticalBounds));
         glassTargetInteractionStrength = active ? 1f : 0f;
         glassTargetScale = (touchActive && !touchOutOfVerticalBounds && liquidGlassEffectEnabled)
-                ? 1.025f
+                ? 1.04f
                 : 1.0f;
+        if (!active) {
+            glassEdgeOffsetTargetX = 0f;
+        }
     }
 
     private void ensureGlassLoopRunning() {
@@ -1046,13 +1062,16 @@ public class ShivamBottomNavigation extends FrameLayout {
         boolean activeInteraction = hoverActive || (touchActive && !touchOutOfVerticalBounds);
         if (activeInteraction) {
             updateGlassTargetFromPointer(lastPointerContainerX);
-        } else if (selectedPosition >= 0 && selectedPosition < itemViews.size()) {
-            IndicatorBounds selectedBounds =
-                    getIndicatorBounds(itemViews.get(selectedPosition));
-            if (selectedBounds != null) {
-                glassTargetCenterX = selectedBounds.x + selectedBounds.width * 0.5f;
-                glassTargetWidth = selectedBounds.width;
-                glassHeight = selectedBounds.height;
+        } else {
+            glassEdgeOffsetTargetX = 0f;
+            if (selectedPosition >= 0 && selectedPosition < itemViews.size()) {
+                IndicatorBounds selectedBounds =
+                        getIndicatorBounds(itemViews.get(selectedPosition));
+                if (selectedBounds != null) {
+                    glassTargetCenterX = selectedBounds.x + selectedBounds.width * 0.5f;
+                    glassTargetWidth = selectedBounds.width;
+                    glassHeight = selectedBounds.height;
+                }
             }
         }
 
@@ -1080,6 +1099,12 @@ public class ShivamBottomNavigation extends FrameLayout {
         float scaleStep = 1f - (float) Math.exp(-16f * dt);
         glassCurrentScale += (glassTargetScale - glassCurrentScale) * scaleStep;
 
+        float edgeStep = 1f - (float) Math.exp(-15f * dt);
+        glassEdgeOffsetCurrentX += (glassEdgeOffsetTargetX - glassEdgeOffsetCurrentX) * edgeStep;
+        if (itemsContainer != null) {
+            itemsContainer.setTranslationX(glassEdgeOffsetCurrentX);
+        }
+
         renderGlassAndIndicatorFrame();
 
         boolean settled = Math.abs(glassTargetCenterX - glassCurrentCenterX) < 0.25f
@@ -1087,7 +1112,8 @@ public class ShivamBottomNavigation extends FrameLayout {
                 && Math.abs(glassTargetWidth - glassCurrentWidth) < 0.25f
                 && Math.abs(glassWidthVelocity) < 2f
                 && Math.abs(glassTargetInteractionStrength - glassInteractionStrength) < 0.005f
-                && Math.abs(glassTargetScale - glassCurrentScale) < 0.002f;
+                && Math.abs(glassTargetScale - glassCurrentScale) < 0.002f
+                && Math.abs(glassEdgeOffsetTargetX - glassEdgeOffsetCurrentX) < 0.15f;
 
         if (settled) {
             glassCurrentCenterX = glassTargetCenterX;
@@ -1096,6 +1122,10 @@ public class ShivamBottomNavigation extends FrameLayout {
             glassWidthVelocity = 0f;
             glassInteractionStrength = glassTargetInteractionStrength;
             glassCurrentScale = glassTargetScale;
+            glassEdgeOffsetCurrentX = glassEdgeOffsetTargetX;
+            if (itemsContainer != null) {
+                itemsContainer.setTranslationX(glassEdgeOffsetCurrentX);
+            }
             renderGlassAndIndicatorFrame();
             stopGlassLoop();
             if (!activeInteraction) {
@@ -1118,14 +1148,20 @@ public class ShivamBottomNavigation extends FrameLayout {
                 glassCurrentWidth * (1f + GLASS_MAX_STRETCH * speedNorm) * glassCurrentScale);
         float pillHeight = Math.max(1f,
                 glassHeight * (1f - GLASS_MAX_SQUASH_Y * speedNorm) * glassCurrentScale);
-        float pillX = glassCurrentCenterX - pillWidth * 0.5f;
+        float pillX = glassCurrentCenterX + glassEdgeOffsetCurrentX - pillWidth * 0.5f;
         float pillY = indicatorMarginTop + (glassHeight - pillHeight) * 0.5f;
 
+        float motionEnergy = clamp(speedNorm * 1.15f + glassInteractionStrength * 0.30f, 0f, 1f);
+        float shimmerPos = clamp(0.5f + signedVel * 0.42f, 0.08f, 0.92f);
+        float shimmerAlpha = clamp(speedNorm * 0.72f, 0f, 0.72f);
+
         if (useLiquidGlassAsIndicator() || indicatorPreviewActive) {
-            renderUnifiedIndicator(pillX, pillY, pillWidth, pillHeight, signedVel);
+            renderUnifiedIndicator(pillX, pillY, pillWidth, pillHeight,
+                    signedVel, motionEnergy, shimmerPos, shimmerAlpha, 0f, 0f);
             updateItemProximityLift(glassCurrentCenterX, glassInteractionStrength, -1);
         } else if (liquidGlassEffectEnabled && glassInteractionStrength > 0.005f) {
-            renderUnifiedIndicator(pillX, pillY, pillWidth, pillHeight, signedVel);
+            renderUnifiedIndicator(pillX, pillY, pillWidth, pillHeight,
+                    signedVel, motionEnergy, shimmerPos, shimmerAlpha, 0f, 0f);
             updateItemProximityLift(glassCurrentCenterX, glassInteractionStrength, -1);
         }
     }
@@ -1133,6 +1169,7 @@ public class ShivamBottomNavigation extends FrameLayout {
     private void updateItemProximityLift(float capsuleCenterX,
                                          float strength,
                                          int excludePosition) {
+        float maxPull = dp(GLASS_MAX_ITEM_PULL_DP);
         for (int i = 0; i < itemViews.size(); i++) {
             View item = itemViews.get(i);
             if (i == excludePosition) continue;
@@ -1140,22 +1177,36 @@ public class ShivamBottomNavigation extends FrameLayout {
                     || item.getWidth() <= 0) {
                 if (item.getScaleX() != 1f) item.setScaleX(1f);
                 if (item.getScaleY() != 1f) item.setScaleY(1f);
+                if (item.getTranslationX() != 0f) item.setTranslationX(0f);
                 if (item.getTranslationY() != 0f) item.setTranslationY(0f);
                 continue;
             }
 
             float itemCenter = itemsContainer.getLeft() + item.getLeft()
                     + item.getWidth() * 0.5f;
-            float radius = Math.max(item.getWidth() * 0.78f, dp(48));
-            float dist = Math.abs(capsuleCenterX - itemCenter);
+            float radius = Math.max(item.getWidth() * 0.85f, dp(52));
+            float delta = capsuleCenterX - itemCenter;
+            float dist = Math.abs(delta);
             float raw = Math.max(0f, 1f - dist / radius);
             float smooth = raw * raw * (3f - 2f * raw);
             float lift = smooth * strength;
 
-            float scale = 1f + GLASS_MAX_ITEM_SCALE * lift;
-            float ty = -dp(GLASS_MAX_ITEM_LIFT_DP) * lift;
+            // Gentle tactile dip while finger presses down directly before dragging.
+            boolean pressedBeforeDrag = touchActive && !touchDragged
+                    && !touchOutOfVerticalBounds && i == touchDownPosition;
+            float scale = pressedBeforeDrag
+                    ? (1f - 0.04f * strength)
+                    : (1f + GLASS_MAX_ITEM_SCALE * lift);
+            float ty = pressedBeforeDrag
+                    ? dp(0.8f) * strength
+                    : -dp(GLASS_MAX_ITEM_LIFT_DP) * lift;
+            // Subtle magnetic horizontal lean toward the gliding liquid capsule.
+            float pullNorm = clamp(delta / Math.max(1f, radius * 0.65f), -1f, 1f);
+            float tx = pressedBeforeDrag ? 0f : (pullNorm * maxPull * lift);
+
             item.setScaleX(scale);
             item.setScaleY(scale);
+            item.setTranslationX(tx);
             item.setTranslationY(ty);
         }
     }
@@ -1174,6 +1225,8 @@ public class ShivamBottomNavigation extends FrameLayout {
         glassWidthVelocity = 0f;
         glassCurrentScale = 1.0f;
         glassTargetScale = 1.0f;
+        glassEdgeOffsetCurrentX = 0f;
+        glassEdgeOffsetTargetX = 0f;
         resetItemTransforms();
         if (restoreIndicator && indicatorInitialized) {
             updateIndicatorFromSelectedItem();
@@ -1184,22 +1237,30 @@ public class ShivamBottomNavigation extends FrameLayout {
     }
 
     private void resetItemTransforms() {
+        if (itemsContainer != null && itemsContainer.getTranslationX() != 0f) {
+            itemsContainer.setTranslationX(0f);
+        }
         for (int i = 0; i < itemViews.size(); i++) {
             View item = itemViews.get(i);
             item.animate().cancel();
             item.setPressed(false);
             item.setScaleX(1f);
             item.setScaleY(1f);
+            item.setTranslationX(0f);
             item.setTranslationY(0f);
             item.setTranslationZ(0f);
             if (i < itemIcons.size()) {
                 ImageView icon = itemIcons.get(i);
                 icon.setScaleX(1f);
                 icon.setScaleY(1f);
+                icon.setTranslationX(0f);
+                icon.setTranslationY(0f);
             }
             if (i < itemTitles.size()) {
                 TextView title = itemTitles.get(i);
                 title.setAlpha(1f);
+                title.setScaleX(1f);
+                title.setScaleY(1f);
                 title.setTranslationY(0f);
             }
         }
@@ -1273,11 +1334,14 @@ public class ShivamBottomNavigation extends FrameLayout {
         );
         icon.setScaleX(1f);
         icon.setScaleY(1f);
+        icon.setTranslationX(0f);
 
         title.setTextColor(
                 selected ? selectedTextColor : textColor
         );
         title.setAlpha(1f);
+        title.setScaleX(1f);
+        title.setScaleY(1f);
         title.setTranslationY(0f);
 
         if (textVisibility == 0) {
@@ -1374,37 +1438,47 @@ public class ShivamBottomNavigation extends FrameLayout {
         glassTargetInteractionStrength = 0f;
         glassCurrentScale = 1.0f;
         glassTargetScale = 1.0f;
+        glassEdgeOffsetCurrentX = 0f;
+        glassEdgeOffsetTargetX = 0f;
+        if (itemsContainer != null) {
+            itemsContainer.setTranslationX(0f);
+        }
 
         final float finalToCenter = endBounds.x + endBounds.width * 0.5f;
         final float travelDir = finalToCenter >= fromCenter ? 1f : -1f;
         final boolean hasPrevious = previousPosition >= 0
                 && previousPosition < count
                 && previousPosition != position;
+        final int tabSpan = hasPrevious ? Math.abs(position - previousPosition) : 1;
+        final long duration = SELECTION_ANIMATION_BASE_DURATION
+                + Math.min(110L, tabSpan * 32L);
 
         if (textVisibility == 1) {
             TextView activeTitle = itemTitles.get(position);
             activeTitle.setAlpha(0f);
-            activeTitle.setTranslationY(dp(4f));
+            activeTitle.setScaleX(0.88f);
+            activeTitle.setScaleY(0.88f);
+            activeTitle.setTranslationY(dp(5f));
         }
 
         ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         selectionAnimator = animator;
-        animator.setDuration(SELECTION_ANIMATION_DURATION);
+        animator.setDuration(duration);
         animator.setInterpolator(new LinearInterpolator());
 
         animator.addUpdateListener(valueAnimator -> {
             if (selectionAnimator != animator) return;
 
             float fraction = (float) valueAnimator.getAnimatedValue();
-            float weightT = liquidSpring(fraction, 0.78f, 9.5f);
+            float weightT = liquidSpring(fraction, 0.76f, 9.6f);
 
             // Asymmetric leading/trailing edge curves create a fluid droplet slide
             // where the front reaches ahead and the tail catches up smoothly.
-            float leadLinear = clamp(fraction / 0.78f, 0f, 1f);
-            float trailLinear = clamp((fraction - 0.08f) / 0.90f, 0f, 1f);
-            float leadT = liquidSpring(leadLinear, 0.70f, 10.0f);
-            float trailT = liquidSpring(trailLinear, 0.76f, 9.8f);
-            float leadSlope = liquidSpringSlope(leadLinear, 0.70f, 10.0f);
+            float leadLinear = clamp(fraction / 0.76f, 0f, 1f);
+            float trailLinear = clamp((fraction - 0.08f) / 0.88f, 0f, 1f);
+            float leadT = liquidSpring(leadLinear, 0.68f, 10.2f);
+            float trailT = liquidSpring(trailLinear, 0.74f, 9.8f);
+            float leadSlope = liquidSpringSlope(leadLinear, 0.68f, 10.2f);
 
             float[] currentWeights = new float[count];
             for (int i = 0; i < count; i++) {
@@ -1441,51 +1515,96 @@ public class ShivamBottomNavigation extends FrameLayout {
                 float avgT = (leadT + trailT) * 0.5f;
                 float baseW = fromWidth + (liveTarget.width - fromWidth) * avgT;
                 float stretchRatio = Math.max(0f, (pillW - baseW) / Math.max(1f, baseW));
-                float pillH = Math.max(1f,
-                        boundsHeight * (1f - clamp(stretchRatio * 0.14f, 0f, 0.08f)));
+
+                // Volume-preserving vertical squash in flight + elastic jelly cushion on arrival.
+                float flightSquash = clamp(stretchRatio * 0.16f, 0f, 0.09f);
+                float arrivalPhase = clamp((fraction - 0.38f) / 0.58f, 0f, 1f);
+                float arrivalCushion = arrivalPhase > 0f
+                        ? (0.042f * (float) Math.sin(Math.PI * 1.5f * arrivalPhase)
+                        * (float) Math.exp(-3.0f * arrivalPhase))
+                        : 0f;
+                float heightScale = clamp(1f - flightSquash + arrivalCushion, 0.90f, 1.045f);
+                float pillH = Math.max(1f, boundsHeight * heightScale);
                 float pillY = indicatorMarginTop + (boundsHeight - pillH) * 0.5f;
-                float signedVel = clamp(travelDir * Math.max(0f, leadSlope) / 2.8f, -1f, 1f);
+
+                float signedVel = clamp(travelDir * Math.max(0f, leadSlope) / 2.6f, -1f, 1f);
+                float motionEnergy = clamp(
+                        Math.abs(signedVel) * 0.9f
+                                + (float) Math.sin(Math.PI * fraction) * 0.45f,
+                        0f, 1f
+                );
+
+                // Diagonal caustic shimmer glides across the pill in the direction of travel.
+                float shimmerPhase = clamp(fraction / 0.86f, 0f, 1f);
+                float shimmerProgress = travelDir >= 0f ? shimmerPhase : (1f - shimmerPhase);
+                float shimmerAlpha = (float) Math.sin(Math.PI * shimmerPhase) * 0.85f;
+
+                // Subtle internal radial refraction bloom as the droplet cushions into place.
+                float ripplePhase = clamp((fraction - 0.34f) / 0.62f, 0f, 1f);
+                float rippleAlpha = ripplePhase > 0f
+                        ? (float) Math.sin(Math.PI * ripplePhase) * 0.65f
+                        : 0f;
 
                 glassCurrentCenterX = pillLeft + pillW * 0.5f;
                 glassCurrentWidth = pillW;
                 glassHeight = boundsHeight;
 
-                renderUnifiedIndicator(pillLeft, pillY, pillW, pillH, signedVel);
+                renderUnifiedIndicator(
+                        pillLeft, pillY, pillW, pillH,
+                        signedVel, motionEnergy,
+                        shimmerProgress, shimmerAlpha,
+                        ripplePhase, rippleAlpha
+                );
 
                 if (liquidGlassEffectEnabled) {
                     float waveStrength = (float) Math.sin(
-                            Math.PI * clamp(fraction / 0.85f, 0f, 1f)) * 0.75f;
+                            Math.PI * clamp(fraction / 0.85f, 0f, 1f)) * 0.85f;
                     updateItemProximityLift(glassCurrentCenterX, waveStrength, position);
                 }
             }
 
-            // Smoothly rise and fade the newly selected title in as the tab expands.
+            // Smoothly rise, scale, and fade the newly selected title in as the tab expands.
             if (textVisibility == 1) {
-                float titleReveal = clamp((weightT - 0.12f) / 0.70f, 0f, 1f);
+                float titleReveal = clamp((weightT - 0.10f) / 0.72f, 0f, 1f);
                 TextView activeTitle = itemTitles.get(position);
                 activeTitle.setAlpha(titleReveal);
-                activeTitle.setTranslationY(dp(4f) * (1f - titleReveal));
+                float titleScale = 0.88f + 0.12f * titleReveal;
+                activeTitle.setScaleX(titleScale);
+                activeTitle.setScaleY(titleScale);
+                activeTitle.setTranslationY(dp(5f) * (1f - titleReveal));
             }
 
-            // Cross-fade icon/text colors and apply a liquid spring pop to the selected icon.
+            // Cross-fade colors + directional momentum nudge + two-beat elastic icon pop.
             float colorT = clamp((leadT + trailT) * 0.5f, 0f, 1f);
             int activeIconTint = lerpColor(iconColor, selectedIconColor, colorT);
             int activeTextTint = lerpColor(textColor, selectedTextColor, colorT);
-            itemIcons.get(position).setImageTintList(ColorStateList.valueOf(activeIconTint));
+            ImageView activeIcon = itemIcons.get(position);
+            activeIcon.setImageTintList(ColorStateList.valueOf(activeIconTint));
             itemTitles.get(position).setTextColor(activeTextTint);
 
-            float popPhase = clamp(fraction / 0.58f, 0f, 1f);
-            float iconPop = 1f + 0.13f * (float) Math.sin(Math.PI * popPhase)
-                    * (float) Math.exp(-1.5f * fraction);
-            itemIcons.get(position).setScaleX(iconPop);
-            itemIcons.get(position).setScaleY(iconPop);
+            float popPhase = clamp((fraction - 0.12f) / 0.82f, 0f, 1f);
+            float iconPop = 1f + 0.16f * (float) Math.sin(Math.PI * 1.45f * popPhase)
+                    * (float) Math.exp(-2.6f * popPhase);
+            activeIcon.setScaleX(iconPop);
+            activeIcon.setScaleY(iconPop);
+
+            float nudgePhase = clamp((fraction - 0.18f) / 0.64f, 0f, 1f);
+            float iconNudge = travelDir * dp(2.4f)
+                    * (float) Math.sin(Math.PI * nudgePhase)
+                    * (float) Math.exp(-2.2f * nudgePhase);
+            activeIcon.setTranslationX(iconNudge);
 
             if (hasPrevious) {
                 int prevIconTint = lerpColor(selectedIconColor, iconColor, colorT);
                 int prevTextTint = lerpColor(selectedTextColor, textColor, colorT);
-                itemIcons.get(previousPosition)
-                        .setImageTintList(ColorStateList.valueOf(prevIconTint));
+                ImageView prevIcon = itemIcons.get(previousPosition);
+                prevIcon.setImageTintList(ColorStateList.valueOf(prevIconTint));
                 itemTitles.get(previousPosition).setTextColor(prevTextTint);
+
+                float dipPhase = clamp(fraction / 0.55f, 0f, 1f);
+                float prevScale = 1f - 0.08f * (float) Math.sin(Math.PI * dipPhase);
+                prevIcon.setScaleX(prevScale);
+                prevIcon.setScaleY(prevScale);
             }
         });
 
@@ -1510,6 +1629,86 @@ public class ShivamBottomNavigation extends FrameLayout {
                     for (int i = 0; i < count; i++) {
                         updateItemStyle(i, i == selectedPosition);
                     }
+                }
+            }
+        });
+        animator.start();
+    }
+
+    /**
+     * Plays a tactile Liquid Glass jelly squish, caustic shimmer sweep, internal
+     * refraction ripple, and icon bounce when the active item is tapped again.
+     */
+    private void animateReselectPulse(int position) {
+        if (!animationEnabled || !liquidGlassEffectEnabled
+                || position < 0 || position >= itemViews.size()
+                || selectionAnimator != null || !indicatorInitialized) {
+            return;
+        }
+
+        IndicatorBounds bounds = getIndicatorBounds(itemViews.get(position));
+        if (bounds == null) return;
+
+        stopGlassLoop();
+        final float baseCenterX = bounds.x + bounds.width * 0.5f;
+        final float baseWidth = bounds.width;
+        final float baseHeight = bounds.height;
+
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        selectionAnimator = animator;
+        animator.setDuration(RESELECT_ANIMATION_DURATION);
+        animator.setInterpolator(new LinearInterpolator());
+
+        animator.addUpdateListener(valueAnimator -> {
+            if (selectionAnimator != animator) return;
+
+            float fraction = (float) valueAnimator.getAnimatedValue();
+            float wave = (float) Math.sin(Math.PI * 1.65f * fraction)
+                    * (float) Math.exp(-3.0f * fraction);
+
+            float scaleX = 1f + 0.055f * wave;
+            float scaleY = 1f - 0.050f * wave;
+            float pillW = Math.max(1f, baseWidth * scaleX);
+            float pillH = Math.max(1f, baseHeight * scaleY);
+            float pillX = baseCenterX - pillW * 0.5f;
+            float pillY = indicatorMarginTop + (baseHeight - pillH) * 0.5f;
+
+            float shimmerAlpha = (float) Math.sin(Math.PI * fraction) * 0.82f;
+            float rippleAlpha = (float) Math.sin(Math.PI * fraction) * 0.72f;
+            float motionEnergy = (float) Math.sin(Math.PI * fraction) * 0.85f;
+
+            glassCurrentCenterX = baseCenterX;
+            glassCurrentWidth = pillW;
+            glassHeight = baseHeight;
+
+            renderUnifiedIndicator(
+                    pillX, pillY, pillW, pillH,
+                    0f, motionEnergy,
+                    fraction, shimmerAlpha,
+                    fraction, rippleAlpha
+            );
+
+            ImageView activeIcon = itemIcons.get(position);
+            float iconBounce = 1f + 0.11f * (float) Math.sin(Math.PI * 1.35f * fraction)
+                    * (float) Math.exp(-2.4f * fraction);
+            activeIcon.setScaleX(iconBounce);
+            activeIcon.setScaleY(iconBounce);
+        });
+
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (selectionAnimator != animator) return;
+                selectionAnimator = null;
+                resetItemTransforms();
+                updateIndicatorFromSelectedItem();
+            }
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator animation) {
+                if (selectionAnimator == animator) {
+                    selectionAnimator = null;
+                    resetItemTransforms();
                 }
             }
         });
@@ -1680,6 +1879,18 @@ public class ShivamBottomNavigation extends FrameLayout {
     private void renderUnifiedIndicator(float rawX, float rawY,
                                         float rawWidth, float rawHeight,
                                         float signedVel) {
+        renderUnifiedIndicator(rawX, rawY, rawWidth, rawHeight,
+                signedVel, 0f, 0f, 0f, 0f, 0f);
+    }
+
+    private void renderUnifiedIndicator(float rawX, float rawY,
+                                        float rawWidth, float rawHeight,
+                                        float signedVel,
+                                        float motionEnergy,
+                                        float shimmerProgress,
+                                        float shimmerAlpha,
+                                        float rippleProgress,
+                                        float rippleAlpha) {
         if (rawWidth <= 0f || rawHeight <= 0f) return;
         indicatorInitialized = true;
 
@@ -1708,7 +1919,11 @@ public class ShivamBottomNavigation extends FrameLayout {
                     indicatorRadius,
                     indicatorAlpha,
                     signedVel,
-                    false
+                    motionEnergy,
+                    shimmerProgress,
+                    shimmerAlpha,
+                    rippleProgress,
+                    rippleAlpha
             );
         } else {
             if (liquidGlassView != null && liquidGlassView.getVisibility() != View.INVISIBLE) {
@@ -2360,26 +2575,36 @@ public class ShivamBottomNavigation extends FrameLayout {
     }
 
     /**
-     * Renders the floating Liquid Glass capsule with adaptive light/dark frosted fill,
-     * specular rim highlight, and a velocity-reactive sheen with zero allocations per frame.
+     * Renders the unified Liquid Glass capsule with adaptive light/dark frosted fill,
+     * curved dome sheen, velocity-reactive specular reflection, diagonal caustic sweep,
+     * internal landing refraction ripple, and a motion-reactive rim — with zero allocations per frame.
      */
     private static final class LiquidGlassView extends View {
 
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint domeSheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint specularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shimmerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ripplePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         private final RectF pillRect = new RectF();
         private final RectF borderRect = new RectF();
 
         private final Matrix verticalMatrix = new Matrix();
+        private final Matrix domeMatrix = new Matrix();
         private final Matrix specularMatrix = new Matrix();
+        private final Matrix shimmerMatrix = new Matrix();
+        private final Matrix rippleMatrix = new Matrix();
 
         private final float strokeWidth;
 
         private LinearGradient bodyGradient;
+        private LinearGradient domeSheenGradient;
         private LinearGradient borderGradient;
+        private LinearGradient shimmerGradient;
         private RadialGradient specularGradient;
+        private RadialGradient rippleGradient;
 
         private boolean shadersInitialized = false;
         private boolean lightSurface = false;
@@ -2392,6 +2617,11 @@ public class ShivamBottomNavigation extends FrameLayout {
         private float pillHeight;
         private float pillCornerRadius;
         private float velocityNorm;
+        private float motionEnergy;
+        private float shimmerProgress;
+        private float shimmerAlpha;
+        private float rippleProgress;
+        private float rippleAlpha;
 
         LiquidGlassView(Context context) {
             super(context);
@@ -2399,7 +2629,10 @@ public class ShivamBottomNavigation extends FrameLayout {
             strokeWidth = dpF(1f);
 
             fillPaint.setStyle(Paint.Style.FILL);
+            domeSheenPaint.setStyle(Paint.Style.FILL);
             specularPaint.setStyle(Paint.Style.FILL);
+            shimmerPaint.setStyle(Paint.Style.FILL);
+            ripplePaint.setStyle(Paint.Style.FILL);
             borderPaint.setStyle(Paint.Style.STROKE);
             borderPaint.setStrokeWidth(strokeWidth);
         }
@@ -2422,16 +2655,16 @@ public class ShivamBottomNavigation extends FrameLayout {
                 int r = tintR;
                 int g = tintG;
                 int b = tintB;
-                // Blend bright custom indicator colors toward deep smoked slate for a dark glassy pill on light bars.
+                // Blend bright custom indicator colors toward deep smoked slate for a balanced glass pill on light bars.
                 if (isColorLight(accentColor)) {
                     r = (tintR + 15 * 2) / 3;
                     g = (tintG + 23 * 2) / 3;
                     b = (tintB + 42 * 2) / 3;
                 }
 
-                int topBody = Color.argb(72, r, g, b);
-                int midBody = Color.argb(98, r, g, b);
-                int bottomBody = Color.argb(122, r, g, b);
+                int topBody = Color.argb(34, r, g, b);
+                int midBody = Color.argb(48, r, g, b);
+                int bottomBody = Color.argb(58, r, g, b);
                 bodyGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] { topBody, midBody, bottomBody },
@@ -2439,12 +2672,23 @@ public class ShivamBottomNavigation extends FrameLayout {
                         Shader.TileMode.CLAMP
                 );
 
+                domeSheenGradient = new LinearGradient(
+                        0f, 0f, 0f, 1f,
+                        new int[] {
+                                Color.argb(48, 255, 255, 255),
+                                Color.argb(14, 255, 255, 255),
+                                Color.TRANSPARENT
+                        },
+                        new float[] { 0f, 0.5f, 1f },
+                        Shader.TileMode.CLAMP
+                );
+
                 borderGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] {
-                                Color.argb(85, 15, 23, 42),
-                                Color.argb(60, 15, 23, 42),
-                                Color.argb(130, 15, 23, 42)
+                                Color.argb(52, 15, 23, 42),
+                                Color.argb(38, 15, 23, 42),
+                                Color.argb(76, 15, 23, 42)
                         },
                         new float[] { 0f, 0.5f, 1f },
                         Shader.TileMode.CLAMP
@@ -2453,11 +2697,33 @@ public class ShivamBottomNavigation extends FrameLayout {
                 specularGradient = new RadialGradient(
                         0f, 0f, 1f,
                         new int[] {
-                                Color.argb(64, 255, 255, 255),
-                                Color.argb(18, 255, 255, 255),
+                                Color.argb(72, 255, 255, 255),
+                                Color.argb(22, 255, 255, 255),
                                 Color.TRANSPARENT
                         },
                         new float[] { 0f, 0.55f, 1f },
+                        Shader.TileMode.CLAMP
+                );
+
+                shimmerGradient = new LinearGradient(
+                        -0.5f, 0f, 0.5f, 0f,
+                        new int[] {
+                                Color.TRANSPARENT,
+                                Color.argb(115, 255, 255, 255),
+                                Color.TRANSPARENT
+                        },
+                        new float[] { 0f, 0.5f, 1f },
+                        Shader.TileMode.CLAMP
+                );
+
+                rippleGradient = new RadialGradient(
+                        0f, 0f, 1f,
+                        new int[] {
+                                Color.TRANSPARENT,
+                                Color.argb(72, 255, 255, 255),
+                                Color.TRANSPARENT
+                        },
+                        new float[] { 0f, 0.68f, 1f },
                         Shader.TileMode.CLAMP
                 );
             } else {
@@ -2474,12 +2740,23 @@ public class ShivamBottomNavigation extends FrameLayout {
                         Shader.TileMode.CLAMP
                 );
 
+                domeSheenGradient = new LinearGradient(
+                        0f, 0f, 0f, 1f,
+                        new int[] {
+                                Color.argb(42, 255, 255, 255),
+                                Color.argb(12, 255, 255, 255),
+                                Color.TRANSPARENT
+                        },
+                        new float[] { 0f, 0.5f, 1f },
+                        Shader.TileMode.CLAMP
+                );
+
                 borderGradient = new LinearGradient(
                         0f, 0f, 0f, 1f,
                         new int[] {
-                                Color.argb(128, 255, 255, 255),
-                                Color.argb(42, 255, 255, 255),
-                                Color.argb(76, 255, 255, 255)
+                                Color.argb(150, 255, 255, 255),
+                                Color.argb(50, 255, 255, 255),
+                                Color.argb(92, 255, 255, 255)
                         },
                         new float[] { 0f, 0.5f, 1f },
                         Shader.TileMode.CLAMP
@@ -2495,17 +2772,44 @@ public class ShivamBottomNavigation extends FrameLayout {
                         new float[] { 0f, 0.55f, 1f },
                         Shader.TileMode.CLAMP
                 );
+
+                shimmerGradient = new LinearGradient(
+                        -0.5f, 0f, 0.5f, 0f,
+                        new int[] {
+                                Color.TRANSPARENT,
+                                Color.argb(110, 255, 255, 255),
+                                Color.TRANSPARENT
+                        },
+                        new float[] { 0f, 0.5f, 1f },
+                        Shader.TileMode.CLAMP
+                );
+
+                rippleGradient = new RadialGradient(
+                        0f, 0f, 1f,
+                        new int[] {
+                                Color.TRANSPARENT,
+                                Color.argb(66, 255, 255, 255),
+                                Color.TRANSPARENT
+                        },
+                        new float[] { 0f, 0.68f, 1f },
+                        Shader.TileMode.CLAMP
+                );
             }
 
             fillPaint.setShader(bodyGradient);
+            domeSheenPaint.setShader(domeSheenGradient);
             borderPaint.setShader(borderGradient);
             specularPaint.setShader(specularGradient);
+            shimmerPaint.setShader(shimmerGradient);
+            ripplePaint.setShader(rippleGradient);
             invalidate();
         }
 
         void updatePill(float x, float y, float width, float height,
                         float cornerRadius, float alpha,
-                        float velocityNorm, boolean hoverOnly) {
+                        float velocityNorm, float motionEnergy,
+                        float shimmerProgress, float shimmerAlpha,
+                        float rippleProgress, float rippleAlpha) {
             this.hasPill = true;
             this.pillX = x;
             this.pillY = y;
@@ -2513,12 +2817,20 @@ public class ShivamBottomNavigation extends FrameLayout {
             this.pillHeight = height;
             this.pillCornerRadius = cornerRadius;
             this.velocityNorm = velocityNorm;
+            this.motionEnergy = motionEnergy;
+            this.shimmerProgress = shimmerProgress;
+            this.shimmerAlpha = shimmerAlpha;
+            this.rippleProgress = rippleProgress;
+            this.rippleAlpha = rippleAlpha;
             setAlpha(alpha);
             invalidate();
         }
 
         void clearPill() {
             this.hasPill = false;
+            this.motionEnergy = 0f;
+            this.shimmerAlpha = 0f;
+            this.rippleAlpha = 0f;
             setAlpha(0f);
             invalidate();
         }
@@ -2543,15 +2855,44 @@ public class ShivamBottomNavigation extends FrameLayout {
             pillRect.set(0f, 0f, pillWidth, pillHeight);
             canvas.drawRoundRect(pillRect, radius, radius, fillPaint);
 
-            // Velocity-shifted specular sheen inside the capsule.
+            // Subtle curved top-edge dome sheen strictly inside the pill.
+            domeMatrix.setScale(1f, pillHeight * 0.44f);
+            domeSheenGradient.setLocalMatrix(domeMatrix);
+            canvas.drawRoundRect(pillRect, radius, radius, domeSheenPaint);
+
+            // Velocity-shifted radial specular reflection inside the capsule.
             specularMatrix.setScale(pillWidth * 0.58f, pillHeight * 0.68f);
             specularMatrix.postTranslate(
-                    pillWidth * (0.5f + velocityNorm * 0.24f),
+                    pillWidth * (0.5f + velocityNorm * 0.26f),
                     pillHeight * 0.26f
             );
             specularGradient.setLocalMatrix(specularMatrix);
             canvas.drawRoundRect(pillRect, radius, radius, specularPaint);
 
+            // Diagonal caustic shimmer sweep during motion and selection.
+            if (shimmerAlpha > 0.005f) {
+                shimmerMatrix.setScale(pillWidth * 0.42f, pillHeight);
+                shimmerMatrix.postRotate(22f);
+                float shimmerCenterX = pillWidth * (-0.15f + shimmerProgress * 1.30f);
+                shimmerMatrix.postTranslate(shimmerCenterX, pillHeight * 0.5f);
+                shimmerGradient.setLocalMatrix(shimmerMatrix);
+                shimmerPaint.setAlpha(Math.round(255f * clamp(shimmerAlpha, 0f, 1f)));
+                canvas.drawRoundRect(pillRect, radius, radius, shimmerPaint);
+            }
+
+            // Internal radial refraction ripple on arrival and re-tap.
+            if (rippleAlpha > 0.005f) {
+                float rx = pillWidth * (0.25f + rippleProgress * 0.78f);
+                float ry = pillHeight * (0.45f + rippleProgress * 0.65f);
+                rippleMatrix.setScale(rx, ry);
+                rippleMatrix.postTranslate(pillWidth * 0.5f, pillHeight * 0.5f);
+                rippleGradient.setLocalMatrix(rippleMatrix);
+                ripplePaint.setAlpha(Math.round(255f * clamp(rippleAlpha, 0f, 1f)));
+                canvas.drawRoundRect(pillRect, radius, radius, ripplePaint);
+            }
+
+            // Single crisp glass rim whose refraction subtly brightens in motion.
+            borderPaint.setAlpha(Math.min(255, Math.round(215f + 40f * motionEnergy)));
             float halfStroke = strokeWidth * 0.5f;
             borderRect.set(halfStroke, halfStroke,
                     pillWidth - halfStroke, pillHeight - halfStroke);
